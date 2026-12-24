@@ -16,6 +16,9 @@ async function loadImage(file) {
   }
 }
 
+// Arabic digits become 0-9, letters become capitals
+const cleanCode = (v) => v.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s/g, '').toUpperCase();
+
 // Accept Arabic digits, spaces and +20
 const cleanPhone = (v) =>
   v.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s-]/g, '').replace(/^(\+|00)20/, '0');
@@ -24,7 +27,7 @@ export default function ProfileDialog() {
   const { isAdmin, name: shownName, profile, profileError, saveProfile, closeProfile } = useAuth();
   const ref = useRef(null);
   const [form, setForm] = useState(() => {
-    const saved = { name: isAdmin ? shownName : '', level: '', subject: '', phone: '', photo: '', ...profile };
+    const saved = { name: isAdmin ? shownName : '', level: '', subject: '', phone: '', code: '', photo: '', ...profile };
     return { ...saved, level: levels.includes(saved.level) ? saved.level : '' };
   });
   const [picked, setPicked] = useState(null); // picture being edited
@@ -56,13 +59,15 @@ export default function ProfileDialog() {
     if (name.length < 2) return setError('اكتب اسمك.');
     if (!(isAdmin && !phone) && !/^01[0125]\d{8}$/.test(phone)) return setError('اكتب رقم موبايل صحيح من 11 رقمًا، مثل 01012345678.');
     if (!isAdmin && (!form.level || !form.subject)) return setError('اختر الصف والمادة.');
+    const code = cleanCode(form.code);
+    if (!isAdmin && !/^[A-Z0-9]{3,12}$/.test(code)) return setError('اكتب الكود: من 3 إلى 12 رقمًا أو حرفًا إنجليزيًا.');
     setBusy(true);
     setError('');
     try {
-      await saveProfile({ name, phone, ...(!isAdmin && { level: form.level, subject: form.subject }), photo: form.photo });
+      await saveProfile({ name, phone, ...(!isAdmin && { level: form.level, subject: form.subject, code }), photo: form.photo });
     } catch (err) {
       console.error(err);
-      setError('لم يتم الحفظ. تأكد من الإنترنت وحاول مرة أخرى.');
+      setError(err.code === 'code-taken' ? 'هذا الكود مستخدم بالفعل. اختر كودًا آخر.' : 'لم يتم الحفظ. تأكد من الإنترنت وحاول مرة أخرى.');
       setBusy(false);
     }
   }
@@ -94,6 +99,10 @@ export default function ProfileDialog() {
         </label>
         {!isAdmin && (
           <>
+            <label className="field">
+              الكود
+              <input dir="ltr" value={form.code} onChange={set('code')} autoComplete="off" maxLength={12} required />
+            </label>
         <label className="field">
           المرحلة الدراسية
           <select value={form.level} onChange={set('level')} required>

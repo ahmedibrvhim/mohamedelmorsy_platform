@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore/lite';
+import { doc, getDoc, writeBatch } from 'firebase/firestore/lite';
 import { auth, db, googleProvider } from './firebase.js';
 import { levels, subjects } from './levels.js';
 import { ADMIN_EMAIL, ADMIN_NAME } from './admin.js';
@@ -39,12 +39,30 @@ export function AuthProvider({ children }) {
 
   // older profiles without a secondary grade or a subject are asked again
   const isAdmin = Boolean(account?.emailVerified && account.email === ADMIN_EMAIL);
-  const complete = isAdmin || levels.includes(profile?.level) && subjects.includes(profile?.subject);
+  const complete = isAdmin || Boolean(profile?.code) && levels.includes(profile?.level) && subjects.includes(profile?.subject);
 
   // merge: an empty picture never erases a saved one
   async function saveProfile({ photo, ...fields }) {
     const data = photo ? { ...fields, photo } : fields;
-    await setDoc(doc(db, 'users', uid), data, { merge: true });
+    const codeRef = data.code && doc(db, 'codes', data.code);
+    const takenByOther = async () => {
+      const snap = await getDoc(codeRef);
+      if (snap.exists() && snap.data().uid !== uid) throw Object.assign(new Error('code taken'), { code: 'code-taken' });
+      return snap.exists();
+    };
+    const mine = codeRef ? await takenByOther() : true;
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'users', uid), data, { merge: true });
+    if (!mine) batch.set(codeRef, { uid });
+    // changing the code frees the old one
+    const old = record.data?.code;
+    if (data.code && old && old !== data.code) batch.delete(doc(db, 'codes', old));
+    try {
+      await batch.commit();
+    } catch (e) {
+      if (codeRef) await takenByOther(); // someone took it a moment earlier
+      throw e;
+    }
     setRecord((r) => ({ uid, data: { ...r.data, ...data }, error: '' }));
     setEditing(false);
   }

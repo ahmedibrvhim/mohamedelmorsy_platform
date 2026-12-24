@@ -1,14 +1,24 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // each user can read and write only their own profile
     match /users/{uid} {
       allow read: if request.auth != null && (request.auth.uid == uid
         || (request.auth.token.email == 'amedsaad030@gmail.com' && request.auth.token.email_verified == true));
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'level', 'subject', 'phone', 'photo'])
+        && request.resource.data.keys().hasOnly(['name', 'level', 'subject', 'phone', 'photo', 'code'])
         && request.resource.data.name.size() <= 40
-        && request.resource.data.get('photo', '').size() < 200000;
+        && request.resource.data.get('photo', '').size() < 200000
+        && (!('code' in request.resource.data)
+          || getAfter(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.uid == uid);
+    }
+    // one document per taken code, so two users can never hold the same one
+    match /codes/{code} {
+      allow get: if request.auth != null;
+      allow create: if request.auth != null && code.matches('^[A-Z0-9]{3,12}$')
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.code == code;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
   }
 }
