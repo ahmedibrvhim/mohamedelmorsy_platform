@@ -3,10 +3,11 @@ import { Link, NavLink } from 'react-router-dom';
 import { links } from '../links.js';
 import Icon from './Icon.jsx';
 import Avatar from './Avatar.jsx';
-import { user } from '../user.js';
+import { useAuth } from '../auth.jsx';
 
 export default function Sidebar({ open, onClose }) {
   const closeRef = useRef(null);
+  const { loading, signedIn, name, email, logout } = useAuth();
 
   useEffect(() => {
     if (!open) return;
@@ -29,8 +30,13 @@ export default function Sidebar({ open, onClose }) {
             <Icon name="close" />
           </button>
           <Avatar />
-          <p className="user-name">{user.name}</p>
-          <p className="user-status">مسجل الدخول كـ {user.name}</p>
+          <p className="user-name">{loading ? '…' : name}</p>
+          <p className="user-status">{signedIn ? email : `مسجل الدخول كـ ${name}`}</p>
+          {loading ? null : signedIn ? (
+            <button type="button" className="login-btn is-quiet" onClick={logout}>تسجيل الخروج</button>
+          ) : (
+            <Link to="/login" className="login-btn" onClick={onClose}>تسجيل الدخول</Link>
+          )}
         </div>
 
         <nav className="sidebar-links" aria-label="القائمة الجانبية">

@@ -241,7 +241,8 @@ h1 span { display: inline-block; } /* on narrow screens the title breaks into tw
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-inline-start: auto;
+  color: var(--text);
+  text-decoration: none;
   padding: 4px;
   padding-inline-end: 18px;
   border: 1px solid rgba(125, 180, 255, 0.3);
@@ -260,9 +261,70 @@ h1 span { display: inline-block; } /* on narrow screens the title breaks into tw
   border-radius: 50%;
   background: #35d07f;
 }
-.user-chip p { display: flex; flex-direction: column; line-height: 1.25; white-space: nowrap; }
-.user-chip small { color: var(--muted); font-size: 0.7rem; }
-.user-chip strong { font-size: 1rem; }
+.user-info { display: flex; flex-direction: column; line-height: 1.25; white-space: nowrap; }
+.user-info small { color: var(--muted); font-size: 0.7rem; }
+.user-info strong { font-size: 1rem; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+
+.account { display: flex; align-items: center; gap: 10px; margin-inline-start: auto; }
+.login-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 6px 20px;
+  border: 1px solid rgba(125, 180, 255, 0.5);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #2f7bff, #1746b5);
+  color: #fff;
+  font: 700 0.95rem 'Cairo', system-ui, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.login-btn.is-quiet { background: rgba(47, 123, 255, 0.12); border-color: var(--line); }
+.user-card .login-btn { margin-top: 10px; }
+.user-card p { max-width: 100%; overflow-wrap: anywhere; }
+
+/* ── Login page ── */
+.login-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(420px, 100%);
+  margin: max(16px, 7svh) auto 0;
+  padding: 34px 24px 26px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 40px rgba(47, 123, 255, 0.14);
+  text-align: center;
+  animation: rise 0.6s ease-out both;
+}
+.login-card .avatar { width: 92px; height: 92px; }
+.login-card h1 { font-size: 1.8rem; overflow-wrap: anywhere; }
+.login-text { color: var(--muted); overflow-wrap: anywhere; }
+.login-card .btn { width: 100%; }
+.google-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #1f1f1f;
+  font: 700 1rem 'Cairo', system-ui, sans-serif;
+  cursor: pointer;
+  box-shadow: 0 8px 28px rgba(47, 123, 255, 0.35);
+}
+.google-btn:disabled { opacity: 0.7; cursor: wait; }
+.login-error { color: #ffb4b4; font-size: 0.95rem; }
+.text-btn { border: 0; background: none; color: var(--blue-light); font: 600 0.95rem 'Cairo', system-ui, sans-serif; padding: 8px; cursor: pointer; text-decoration: none; }
+.login-btn:focus-visible, .google-btn:focus-visible, .text-btn:focus-visible, .user-chip:focus-visible { outline: 3px solid var(--blue-light); outline-offset: 2px; }
 
 .sidebar-links { display: flex; flex-direction: column; gap: 8px; }
 .sidebar-links a, .sidebar-exit {
@@ -297,13 +359,8 @@ h1 span { display: inline-block; } /* on narrow screens the title breaks into tw
 /* phones */
 @media (max-width: 720px) {
   .navbar { gap: 8px; padding: 8px; }
-  .brand { font-size: 1.05rem; }
-  .user-chip { gap: 8px; padding-inline-end: 10px; }
-  .user-chip small { font-size: 0.64rem; }
-}
-
-@media (max-width: 350px) {
-  .user-chip small { display: none; }
+  .brand { font-size: 1.15rem; margin-inline-start: auto; }
+  .account { display: none; }
 }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
