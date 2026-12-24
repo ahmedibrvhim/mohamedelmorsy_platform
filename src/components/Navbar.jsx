@@ -1,6 +1,5 @@
 import { forwardRef } from 'react';
-import { Link, NavLink } from 'react-router-dom';
-import { links } from '../links.js';
+import { Link } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import Avatar from './Avatar.jsx';
 import { user } from '../user.js';
@@ -24,14 +23,11 @@ const Navbar = forwardRef(function Navbar({ open, onMenu }, menuRef) {
         <span aria-hidden="true">🧭</span> منصة الحوت
       </Link>
 
-      <nav className="nav-links" aria-label="التنقل الرئيسي">
-        {links.map(({ to, label }) => (
-          <NavLink key={to} to={to}>{label}</NavLink>
-        ))}
-      </nav>
-
       <div className="user-chip">
-        <Avatar />
+        <span className="user-pic">
+          <Avatar />
+          <span className="status-dot" aria-hidden="true" />
+        </span>
         <p>
           <small>مسجل الدخول كـ</small>
           <strong>{user.name}</strong>

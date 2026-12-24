@@ -159,21 +159,6 @@ h1 span { display: inline-block; } /* on narrow screens the title breaks into tw
   text-decoration: none;
   white-space: nowrap;
 }
-.nav-links { display: flex; gap: 6px; margin-inline-start: auto; }
-.nav-links a {
-  padding: 8px 18px;
-  border-radius: 999px;
-  color: var(--muted);
-  font-weight: 600;
-  text-decoration: none;
-  transition: color 0.2s, background-color 0.2s, box-shadow 0.2s;
-}
-.nav-links a.active {
-  color: #fff;
-  background: linear-gradient(135deg, #2f7bff, #1746b5);
-  box-shadow: 0 6px 18px rgba(47, 123, 255, 0.4);
-}
-
 .icon { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .icon-btn {
   display: grid;
@@ -252,10 +237,32 @@ h1 span { display: inline-block; } /* on narrow screens the title breaks into tw
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .avatar .icon { width: 100%; height: 100%; padding: 17%; }
 
-.user-chip { display: flex; align-items: center; gap: 10px; padding-inline-start: 14px; border-inline-start: 1px solid var(--line); }
-.user-chip p { display: flex; flex-direction: column; line-height: 1.3; white-space: nowrap; }
-.user-chip small { color: var(--muted); font-size: 0.72rem; }
-.user-chip strong { font-size: 0.95rem; }
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline-start: auto;
+  padding: 4px;
+  padding-inline-end: 18px;
+  border: 1px solid rgba(125, 180, 255, 0.3);
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(47, 123, 255, 0.26), rgba(47, 123, 255, 0.07));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.user-pic { position: relative; display: flex; }
+.status-dot {
+  position: absolute;
+  bottom: 0;
+  inset-inline-end: 0;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--navy);
+  border-radius: 50%;
+  background: #35d07f;
+}
+.user-chip p { display: flex; flex-direction: column; line-height: 1.25; white-space: nowrap; }
+.user-chip small { color: var(--muted); font-size: 0.7rem; }
+.user-chip strong { font-size: 1rem; }
 
 .sidebar-links { display: flex; flex-direction: column; gap: 8px; }
 .sidebar-links a, .sidebar-exit {
@@ -281,21 +288,21 @@ h1 span { display: inline-block; } /* on narrow screens the title breaks into tw
 .sidebar-exit { margin-top: auto; border-color: var(--line); }
 
 @media (hover: hover) {
-  .nav-links a:not(.active):hover, .sidebar-links a:not(.active):hover, .sidebar-exit:hover { color: #fff; background: rgba(47, 123, 255, 0.16); }
+  .sidebar-links a:not(.active):hover, .sidebar-exit:hover { color: #fff; background: rgba(47, 123, 255, 0.16); }
   .icon-btn:hover { background: rgba(47, 123, 255, 0.3); }
 }
-.brand:focus-visible, .nav-links a:focus-visible, .icon-btn:focus-visible,
+.brand:focus-visible, .icon-btn:focus-visible,
 .sidebar-links a:focus-visible, .sidebar-exit:focus-visible { outline: 3px solid var(--blue-light); outline-offset: 2px; }
 
-/* on phones the links live in the sidebar only */
+/* phones */
 @media (max-width: 720px) {
-  .nav-links { display: none; }
-  .user-chip { margin-inline-start: auto; padding-inline-start: 0; border: 0; }
-  .brand { font-size: 1.15rem; }
+  .navbar { gap: 8px; padding: 8px; }
+  .brand { font-size: 1.05rem; }
+  .user-chip { gap: 8px; padding-inline-end: 10px; }
+  .user-chip small { font-size: 0.64rem; }
 }
 
-@media (max-width: 360px) {
-  .navbar { gap: 8px; }
+@media (max-width: 350px) {
   .user-chip small { display: none; }
 }
 
