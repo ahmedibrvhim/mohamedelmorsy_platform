@@ -34,6 +34,7 @@ export default function Sidebar({ open, onClose }) {
           {profile ? (
             <dl className="user-details">
               <div><dt>المرحلة</dt><dd>{profile.level}</dd></div>
+              <div><dt>المادة</dt><dd>{profile.subject || 'لم تحدد'}</dd></div>
               <div><dt>الموبايل</dt><dd dir="ltr">{profile.phone}</dd></div>
             </dl>
           ) : (

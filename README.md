@@ -28,4 +28,4 @@ Framework: Vite · Build: `npm run build` · Output: `dist`
 3. Firestore Database → Create database → production mode.
 4. Firestore Database → Rules → paste the contents of `firestore.rules` → Publish.
 
-Name, grade, phone and picture are stored in `users/{uid}`. Grades are listed in `src/levels.js`.
+Name, grade, subject, phone and picture are stored in `users/{uid}`. Grades and subjects are listed in `src/levels.js`.

@@ -50,7 +50,7 @@ export default function Login() {
       ) : signedIn ? (
         <>
           <h1>{name}</h1>
-          {profile && <p className="login-text">{profile.level}</p>}
+          {profile && <p className="login-text">{[profile.level, profile.subject].filter(Boolean).join(' - ')}</p>}
           <Link to="/home" className="btn">الذهاب للرئيسية</Link>
           <button type="button" className="text-btn" onClick={logout}>تسجيل الخروج</button>
         </>

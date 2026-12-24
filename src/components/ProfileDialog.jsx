@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth.jsx';
-import { levels } from '../levels.js';
+import { levels, subjects } from '../levels.js';
 import Icon from './Icon.jsx';
 
 // Crop to a square and shrink, so the picture fits inside the user's database record.
@@ -27,7 +27,10 @@ const cleanPhone = (v) =>
 export default function ProfileDialog() {
   const { profile, profileError, saveProfile, closeProfile } = useAuth();
   const ref = useRef(null);
-  const [form, setForm] = useState({ name: '', level: '', phone: '', photo: '', ...profile });
+  const [form, setForm] = useState(() => {
+    const saved = { name: '', level: '', subject: '', phone: '', photo: '', ...profile };
+    return { ...saved, level: levels.includes(saved.level) ? saved.level : '' };
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(profileError);
 
@@ -55,10 +58,11 @@ export default function ProfileDialog() {
     const phone = cleanPhone(form.phone);
     if (name.length < 2) return setError('اكتب اسمك.');
     if (!/^01[0125]\d{8}$/.test(phone)) return setError('اكتب رقم موبايل صحيح من 11 رقمًا، مثل 01012345678.');
+    if (!form.level || !form.subject) return setError('اختر الصف والمادة.');
     setBusy(true);
     setError('');
     try {
-      await saveProfile({ name, phone, level: form.level, photo: form.photo });
+      await saveProfile({ name, phone, level: form.level, subject: form.subject, photo: form.photo });
     } catch (err) {
       console.error(err);
       setError('لم يتم الحفظ. تأكد من الإنترنت وحاول مرة أخرى.');
@@ -87,11 +91,14 @@ export default function ProfileDialog() {
           المرحلة الدراسية
           <select value={form.level} onChange={set('level')} required>
             <option value="" disabled>اختر صفك</option>
-            {levels.map(({ group, items }) => (
-              <optgroup key={group} label={group}>
-                {items.map((item) => <option key={item}>{item}</option>)}
-              </optgroup>
-            ))}
+            {levels.map((item) => <option key={item}>{item}</option>)}
+          </select>
+        </label>
+        <label className="field">
+          المادة
+          <select value={form.subject} onChange={set('subject')} required>
+            <option value="" disabled>اختر المادة</option>
+            {subjects.map((item) => <option key={item}>{item}</option>)}
           </select>
         </label>
         <label className="field">
