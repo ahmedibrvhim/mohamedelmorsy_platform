@@ -2,19 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth.jsx';
 import { levels, subjects } from '../levels.js';
 import Icon from './Icon.jsx';
+import PhotoEditor from './PhotoEditor.jsx';
 
-// Crop to a square and shrink, so the picture fits inside the user's database record.
-async function shrink(file) {
+async function loadImage(file) {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
     img.src = url;
     await img.decode();
-    const side = Math.min(img.width, img.height);
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 256;
-    canvas.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
-    return canvas.toDataURL('image/jpeg', 0.82);
+    return img;
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -31,6 +27,7 @@ export default function ProfileDialog() {
     const saved = { name: '', level: '', subject: '', phone: '', photo: '', ...profile };
     return { ...saved, level: levels.includes(saved.level) ? saved.level : '' };
   });
+  const [picked, setPicked] = useState(null); // picture being edited
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(profileError);
 
@@ -42,10 +39,10 @@ export default function ProfileDialog() {
 
   async function pickPhoto(e) {
     const file = e.target.files[0];
+    e.target.value = ''; // allows choosing the same file again
     if (!file) return;
     try {
-      const photo = await shrink(file);
-      setForm((f) => ({ ...f, photo }));
+      setPicked(await loadImage(file));
       setError('');
     } catch {
       setError('تعذّر فتح الصورة. اختر صورة JPG أو PNG.');
@@ -75,13 +72,21 @@ export default function ProfileDialog() {
       <form onSubmit={submit}>
         <h2 id="profile-title">ملفك الشخصي</h2>
 
-        <label className="photo-pick">
-          <span className="avatar">
-            {form.photo ? <img src={form.photo} alt="" /> : <Icon name="user" />}
-          </span>
-          <span className="text-btn">{form.photo ? 'تغيير الصورة' : 'إضافة صورة'}</span>
-          <input type="file" accept="image/*" className="sr-only" onChange={pickPhoto} />
-        </label>
+        {picked ? (
+          <PhotoEditor
+            image={picked}
+            onCancel={() => setPicked(null)}
+            onDone={(photo) => { setForm((f) => ({ ...f, photo })); setPicked(null); }}
+          />
+        ) : (
+          <label className="photo-pick">
+            <span className="avatar">
+              {form.photo ? <img src={form.photo} alt="" /> : <Icon name="user" />}
+            </span>
+            <span className="text-btn">{form.photo ? 'تغيير الصورة' : 'إضافة صورة'}</span>
+            <input type="file" accept="image/*" className="sr-only" onChange={pickPhoto} />
+          </label>
+        )}
 
         <label className="field">
           الاسم
@@ -108,7 +113,7 @@ export default function ProfileDialog() {
 
         {error && <p className="login-error" role="alert">{error}</p>}
 
-        <button type="submit" className="btn" disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ البيانات'}</button>
+        <button type="submit" className="btn" disabled={busy || Boolean(picked)}>{busy ? 'جارٍ الحفظ…' : 'حفظ البيانات'}</button>
         <button type="button" className="text-btn" onClick={closeProfile}>لاحقًا</button>
       </form>
     </dialog>

@@ -399,3 +399,14 @@ h1 span { display: inline-block; } /* on narrow screens the title breaks into tw
   font: 400 1rem 'Cairo', system-ui, sans-serif;
 }
 .field input:focus-visible, .field select:focus-visible { outline: 3px solid var(--blue-light); }
+
+/* ── Picture editor ── */
+.editor { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.crop { width: min(240px, 100%); overflow: hidden; border-radius: 16px; line-height: 0; position: relative; }
+.crop canvas { width: 100%; aspect-ratio: 1; cursor: grab; touch-action: none; }
+.crop canvas:active { cursor: grabbing; }
+.crop::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 200px rgba(3, 6, 17, 0.65); border: 2px solid var(--blue-light); pointer-events: none; }
+.editor .field { align-self: stretch; }
+.editor input[type='range'] { min-height: 0; padding: 0; }
+.editor-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.profile-dialog .btn:disabled { opacity: 0.6; cursor: default; }
