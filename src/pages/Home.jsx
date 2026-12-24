@@ -1,14 +1,5 @@
-import { Link } from 'react-router-dom';
-
-// Temporary page: the platform's main page will be built here.
+// Intentionally empty for now: the navbar and sidebar come from Layout.
+// Put the home page content here later.
 export default function Home() {
-  return (
-    <main className="screen">
-      <div className="intro-text">
-        <h1>أهلاً بك</h1>
-        <p className="teacher">الصفحة الرئيسية قريباً</p>
-        <Link to="/" className="btn">رجوع</Link>
-      </div>
-    </main>
-  );
+  return <h1 className="sr-only">الرئيسية</h1>;
 }
