@@ -3,6 +3,7 @@ import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore/lite';
 import { auth, db, googleProvider } from './firebase.js';
 import { levels, subjects } from './levels.js';
+import { ADMIN_EMAIL, ADMIN_NAME } from './admin.js';
 
 const AuthContext = createContext(null);
 const empty = { uid: null, data: null, error: '' };
@@ -37,7 +38,8 @@ export function AuthProvider({ children }) {
   const profile = !loading && signedIn ? record.data : null;
 
   // older profiles without a secondary grade or a subject are asked again
-  const complete = levels.includes(profile?.level) && subjects.includes(profile?.subject);
+  const isAdmin = Boolean(account?.emailVerified && account.email === ADMIN_EMAIL);
+  const complete = isAdmin || levels.includes(profile?.level) && subjects.includes(profile?.subject);
 
   // merge: an empty picture never erases a saved one
   async function saveProfile({ photo, ...fields }) {
@@ -52,8 +54,9 @@ export function AuthProvider({ children }) {
     loading,
     signedIn,
     profile,
+    isAdmin,
     profileError: record.error,
-    name: profile?.name || (signedIn ? 'طالب جديد' : 'زائر'),
+    name: profile?.name || (isAdmin ? ADMIN_NAME : signedIn ? 'طالب جديد' : 'زائر'),
     photo: profile?.photo || null,
     profileOpen: signedIn && !loading && (editing || (!complete && !dismissed)),
     openProfile: () => setEditing(true),

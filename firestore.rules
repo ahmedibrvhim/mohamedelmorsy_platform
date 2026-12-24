@@ -3,7 +3,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
     // each user can read and write only their own profile
     match /users/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
+      allow read: if request.auth != null && (request.auth.uid == uid
+        || (request.auth.token.email == 'amedsaad030@gmail.com' && request.auth.token.email_verified == true));
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['name', 'level', 'subject', 'phone', 'photo'])
         && request.resource.data.name.size() <= 40

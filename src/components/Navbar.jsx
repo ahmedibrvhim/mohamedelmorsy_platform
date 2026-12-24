@@ -5,7 +5,7 @@ import Avatar from './Avatar.jsx';
 import { useAuth } from '../auth.jsx';
 
 const Navbar = forwardRef(function Navbar({ open, onMenu }, menuRef) {
-  const { loading, signedIn, name, profile, openProfile, logout } = useAuth();
+  const { loading, signedIn, name, profile, isAdmin, openProfile, logout } = useAuth();
 
   return (
     <header className="navbar">
@@ -29,11 +29,11 @@ const Navbar = forwardRef(function Navbar({ open, onMenu }, menuRef) {
       {!loading && (
         <div className="account">
           {signedIn && (
-            <button type="button" className="user-chip" onClick={openProfile} title="تعديل الملف الشخصي">
+            <button type="button" className={isAdmin ? 'user-chip is-admin' : 'user-chip'} onClick={openProfile} title="تعديل الملف الشخصي">
               <Avatar />
               <span className="user-info">
                 <strong>{name}</strong>
-                <small>{profile?.subject ? `${profile.level} - ${profile.subject}` : 'أكمل بياناتك'}</small>
+                <small>{isAdmin ? 'المعلم - مدير المنصة' : profile?.subject ? `${profile.level} - ${profile.subject}` : 'أكمل بياناتك'}</small>
               </span>
             </button>
           )}

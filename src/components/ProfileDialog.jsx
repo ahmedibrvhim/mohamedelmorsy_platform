@@ -21,10 +21,10 @@ const cleanPhone = (v) =>
   v.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s-]/g, '').replace(/^(\+|00)20/, '0');
 
 export default function ProfileDialog() {
-  const { profile, profileError, saveProfile, closeProfile } = useAuth();
+  const { isAdmin, name: shownName, profile, profileError, saveProfile, closeProfile } = useAuth();
   const ref = useRef(null);
   const [form, setForm] = useState(() => {
-    const saved = { name: '', level: '', subject: '', phone: '', photo: '', ...profile };
+    const saved = { name: isAdmin ? shownName : '', level: '', subject: '', phone: '', photo: '', ...profile };
     return { ...saved, level: levels.includes(saved.level) ? saved.level : '' };
   });
   const [picked, setPicked] = useState(null); // picture being edited
@@ -54,12 +54,12 @@ export default function ProfileDialog() {
     const name = form.name.trim();
     const phone = cleanPhone(form.phone);
     if (name.length < 2) return setError('اكتب اسمك.');
-    if (!/^01[0125]\d{8}$/.test(phone)) return setError('اكتب رقم موبايل صحيح من 11 رقمًا، مثل 01012345678.');
-    if (!form.level || !form.subject) return setError('اختر الصف والمادة.');
+    if (!(isAdmin && !phone) && !/^01[0125]\d{8}$/.test(phone)) return setError('اكتب رقم موبايل صحيح من 11 رقمًا، مثل 01012345678.');
+    if (!isAdmin && (!form.level || !form.subject)) return setError('اختر الصف والمادة.');
     setBusy(true);
     setError('');
     try {
-      await saveProfile({ name, phone, level: form.level, subject: form.subject, photo: form.photo });
+      await saveProfile({ name, phone, ...(!isAdmin && { level: form.level, subject: form.subject }), photo: form.photo });
     } catch (err) {
       console.error(err);
       setError('لم يتم الحفظ. تأكد من الإنترنت وحاول مرة أخرى.');
@@ -92,6 +92,8 @@ export default function ProfileDialog() {
           الاسم
           <input value={form.name} onChange={set('name')} autoComplete="name" maxLength={40} required />
         </label>
+        {!isAdmin && (
+          <>
         <label className="field">
           المرحلة الدراسية
           <select value={form.level} onChange={set('level')} required>
@@ -106,9 +108,11 @@ export default function ProfileDialog() {
             {subjects.map((item) => <option key={item}>{item}</option>)}
           </select>
         </label>
+          </>
+        )}
         <label className="field">
           رقم الموبايل
-          <input type="tel" dir="ltr" value={form.phone} onChange={set('phone')} autoComplete="tel" placeholder="01012345678" required />
+          <input type="tel" dir="ltr" value={form.phone} onChange={set('phone')} autoComplete="tel" placeholder="01012345678" required={!isAdmin} />
         </label>
 
         {error && <p className="login-error" role="alert">{error}</p>}

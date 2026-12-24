@@ -410,3 +410,34 @@ h1 span { display: inline-block; } /* on narrow screens the title breaks into tw
 .editor input[type='range'] { min-height: 0; padding: 0; }
 .editor-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .profile-dialog .btn:disabled { opacity: 0.6; cursor: default; }
+
+/* ── Teacher card: gold, with a turning ring ── */
+@property --spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.user-card.is-admin {
+  border: 2px solid transparent;
+  background: linear-gradient(170deg, #3a2a06, #0a1024 70%) padding-box,
+    conic-gradient(from var(--spin), #7a5a12, #ffe9a3, #d9a520, #7a5a12, #ffe9a3, #7a5a12) border-box;
+  box-shadow: 0 0 34px rgba(255, 196, 55, 0.35);
+  animation: spin 5s linear infinite;
+}
+@keyframes spin { to { --spin: 360deg; } }
+.crown { color: #ffd45c; line-height: 0; }
+.crown .icon { width: 36px; height: 36px; }
+.is-admin .avatar { background: linear-gradient(160deg, #fff0b8, #b8860b); box-shadow: 0 0 26px rgba(255, 196, 55, 0.6); }
+.user-card.is-admin .avatar { width: 108px; height: 108px; padding: 4px; }
+.user-card.is-admin .user-name { color: #ffe29a; font-size: 1.6rem; }
+.admin-badge { padding: 3px 16px; border-radius: 999px; background: linear-gradient(135deg, #ffe9a3, #d9a520); color: #241a02; font-weight: 700; font-size: 0.85rem; }
+.user-chip.is-admin { border-color: #d9a520; background: linear-gradient(135deg, rgba(217, 165, 32, 0.35), rgba(217, 165, 32, 0.08)); }
+.user-chip.is-admin small { color: #ffd45c; }
+@media (prefers-reduced-motion: reduce) { .user-card.is-admin { animation: none; } }
+
+/* ── Students page ── */
+.students { width: min(900px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.students h1 { font-size: 1.8rem; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.filters input, .filters select { flex: 1 1 180px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--black); color: var(--text); font: 400 1rem 'Cairo', system-ui, sans-serif; }
+.students ul { list-style: none; border-top: 1px solid var(--line); }
+.students li { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
+.students li div { display: flex; flex-direction: column; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.students li small { color: var(--muted); }
+.students li a { color: var(--blue-light); }

@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { links } from '../links.js';
+import { links, adminLinks } from '../links.js';
 import Icon from './Icon.jsx';
 import Avatar from './Avatar.jsx';
 import { useAuth } from '../auth.jsx';
 
 export default function Sidebar({ open, onClose }) {
   const closeRef = useRef(null);
-  const { loading, signedIn, name, profile, openProfile, logout } = useAuth();
+  const { loading, signedIn, name, profile, isAdmin, openProfile, logout } = useAuth();
 
   useEffect(() => {
     if (!open) return;
@@ -25,13 +25,16 @@ export default function Sidebar({ open, onClose }) {
     <div className={open ? 'drawer is-open' : 'drawer'}>
       <div className="backdrop" onClick={onClose} aria-hidden="true" />
       <aside id="sidebar" className="sidebar" role="dialog" aria-modal="true" aria-label="القائمة الجانبية">
-        <div className="user-card">
+        <div className={isAdmin ? 'user-card is-admin' : 'user-card'}>
           <button ref={closeRef} type="button" className="icon-btn" onClick={onClose} aria-label="إغلاق القائمة">
             <Icon name="close" />
           </button>
+          {isAdmin && <span className="crown"><Icon name="crown" /></span>}
           <Avatar />
           <p className="user-name">{loading ? '…' : name}</p>
-          {profile ? (
+          {isAdmin ? (
+            <p className="admin-badge">المعلم - مدير المنصة</p>
+          ) : profile ? (
             <dl className="user-details">
               <div><dt>المرحلة</dt><dd>{profile.level}</dd></div>
               <div><dt>المادة</dt><dd>{profile.subject || 'لم تحدد'}</dd></div>
@@ -51,7 +54,7 @@ export default function Sidebar({ open, onClose }) {
         </div>
 
         <nav className="sidebar-links" aria-label="القائمة الجانبية">
-          {links.map(({ to, label, icon }, i) => (
+          {(isAdmin ? [...links, ...adminLinks] : links).map(({ to, label, icon }, i) => (
             <NavLink key={to} to={to} onClick={onClose} style={{ '--i': i }}>
               <Icon name={icon} />
               {label}
