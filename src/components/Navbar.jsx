@@ -2,6 +2,8 @@ import { forwardRef } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { links } from '../links.js';
 import Icon from './Icon.jsx';
+import Avatar from './Avatar.jsx';
+import { user } from '../user.js';
 
 const Navbar = forwardRef(function Navbar({ open, onMenu }, menuRef) {
   return (
@@ -27,6 +29,14 @@ const Navbar = forwardRef(function Navbar({ open, onMenu }, menuRef) {
           <NavLink key={to} to={to}>{label}</NavLink>
         ))}
       </nav>
+
+      <div className="user-chip">
+        <Avatar />
+        <p>
+          <small>مسجل الدخول كـ</small>
+          <strong>{user.name}</strong>
+        </p>
+      </div>
     </header>
   );
 });
