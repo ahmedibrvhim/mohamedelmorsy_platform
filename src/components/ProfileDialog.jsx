@@ -1,0 +1,109 @@
+import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '../auth.jsx';
+import { levels } from '../levels.js';
+import Icon from './Icon.jsx';
+
+// Crop to a square and shrink, so the picture fits inside the user's database record.
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const side = Math.min(img.width, img.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    canvas.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+    return canvas.toDataURL('image/jpeg', 0.82);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+// Accept Arabic digits, spaces and +20
+const cleanPhone = (v) =>
+  v.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s-]/g, '').replace(/^(\+|00)20/, '0');
+
+export default function ProfileDialog() {
+  const { profile, profileError, saveProfile, closeProfile } = useAuth();
+  const ref = useRef(null);
+  const [form, setForm] = useState({ name: '', level: '', phone: '', photo: '', ...profile });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(profileError);
+
+  useEffect(() => {
+    if (!ref.current.open) ref.current.showModal();
+  }, []);
+
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  async function pickPhoto(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const photo = await shrink(file);
+      setForm((f) => ({ ...f, photo }));
+      setError('');
+    } catch {
+      setError('تعذّر فتح الصورة. اختر صورة JPG أو PNG.');
+    }
+  }
+
+  async function submit(e) {
+    e.preventDefault();
+    const name = form.name.trim();
+    const phone = cleanPhone(form.phone);
+    if (name.length < 2) return setError('اكتب اسمك.');
+    if (!/^01[0125]\d{8}$/.test(phone)) return setError('اكتب رقم موبايل صحيح من 11 رقمًا، مثل 01012345678.');
+    setBusy(true);
+    setError('');
+    try {
+      await saveProfile({ name, phone, level: form.level, photo: form.photo });
+    } catch (err) {
+      console.error(err);
+      setError('لم يتم الحفظ. تأكد من الإنترنت وحاول مرة أخرى.');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <dialog ref={ref} className="profile-dialog" onClose={closeProfile} aria-labelledby="profile-title">
+      <form onSubmit={submit}>
+        <h2 id="profile-title">ملفك الشخصي</h2>
+
+        <label className="photo-pick">
+          <span className="avatar">
+            {form.photo ? <img src={form.photo} alt="" /> : <Icon name="user" />}
+          </span>
+          <span className="text-btn">{form.photo ? 'تغيير الصورة' : 'إضافة صورة'}</span>
+          <input type="file" accept="image/*" className="sr-only" onChange={pickPhoto} />
+        </label>
+
+        <label className="field">
+          الاسم
+          <input value={form.name} onChange={set('name')} autoComplete="name" maxLength={40} required />
+        </label>
+        <label className="field">
+          المرحلة الدراسية
+          <select value={form.level} onChange={set('level')} required>
+            <option value="" disabled>اختر صفك</option>
+            {levels.map(({ group, items }) => (
+              <optgroup key={group} label={group}>
+                {items.map((item) => <option key={item}>{item}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          رقم الموبايل
+          <input type="tel" dir="ltr" value={form.phone} onChange={set('phone')} autoComplete="tel" placeholder="01012345678" required />
+        </label>
+
+        {error && <p className="login-error" role="alert">{error}</p>}
+
+        <button type="submit" className="btn" disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ البيانات'}</button>
+        <button type="button" className="text-btn" onClick={closeProfile}>لاحقًا</button>
+      </form>
+    </dialog>
+  );
+}

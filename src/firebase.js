@@ -1,5 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore/lite';
 
 // Web config from the Firebase console. These values are meant to be public;
 // access is protected by "Authorized domains" and your security rules.
@@ -13,7 +14,9 @@ const firebaseConfig = {
   measurementId: 'G-N24XHJ7MEX',
 };
 
-export const auth = getAuth(initializeApp(firebaseConfig));
+const app = initializeApp(firebaseConfig);
+export const auth = getAuth(app);
+export const db = getFirestore(app);
 auth.languageCode = 'ar';
 
 export const googleProvider = new GoogleAuthProvider();

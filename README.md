@@ -23,3 +23,9 @@ Framework: Vite · Build: `npm run build` · Output: `dist`
 ## Firebase console (needed once)
 1. Authentication → Get started → Sign-in method → Google → Enable → pick a support email → Save.
 2. Authentication → Settings → Authorized domains → add `localhost` (for testing) and your Vercel domain.
+
+## Profiles (needed once, or saving will fail)
+3. Firestore Database → Create database → production mode.
+4. Firestore Database → Rules → paste the contents of `firestore.rules` → Publish.
+
+Name, grade, phone and picture are stored in `users/{uid}`. Grades are listed in `src/levels.js`.

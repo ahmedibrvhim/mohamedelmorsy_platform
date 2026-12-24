@@ -2,12 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Navbar from './Navbar.jsx';
 import Sidebar from './Sidebar.jsx';
+import ProfileDialog from './ProfileDialog.jsx';
+import { useAuth } from '../auth.jsx';
 
 // Navbar + sidebar shared by every page after the intro.
 export default function Layout() {
   const [open, setOpen] = useState(false);
   const menuRef = useRef(null);
   const wasOpen = useRef(false);
+  const { profileOpen } = useAuth();
   const { pathname } = useLocation();
   const close = useCallback(() => setOpen(false), []);
 
@@ -27,6 +30,7 @@ export default function Layout() {
       <main className="page">
         <Outlet />
       </main>
+      {profileOpen && <ProfileDialog />}
     </div>
   );
 }

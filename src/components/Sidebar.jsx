@@ -7,7 +7,7 @@ import { useAuth } from '../auth.jsx';
 
 export default function Sidebar({ open, onClose }) {
   const closeRef = useRef(null);
-  const { loading, signedIn, name, email, logout } = useAuth();
+  const { loading, signedIn, name, profile, openProfile, logout } = useAuth();
 
   useEffect(() => {
     if (!open) return;
@@ -31,9 +31,19 @@ export default function Sidebar({ open, onClose }) {
           </button>
           <Avatar />
           <p className="user-name">{loading ? '…' : name}</p>
-          <p className="user-status">{signedIn ? email : `مسجل الدخول كـ ${name}`}</p>
+          {profile ? (
+            <dl className="user-details">
+              <div><dt>المرحلة</dt><dd>{profile.level}</dd></div>
+              <div><dt>الموبايل</dt><dd dir="ltr">{profile.phone}</dd></div>
+            </dl>
+          ) : (
+            <p className="user-status">{signedIn ? 'أكمل بياناتك' : 'سجّل الدخول لإنشاء ملفك'}</p>
+          )}
           {loading ? null : signedIn ? (
-            <button type="button" className="login-btn is-quiet" onClick={logout}>تسجيل الخروج</button>
+            <div className="user-actions">
+              <button type="button" className="login-btn" onClick={() => { onClose(); openProfile(); }}>تعديل الملف</button>
+              <button type="button" className="login-btn is-quiet" onClick={logout}>خروج</button>
+            </div>
           ) : (
             <Link to="/login" className="login-btn" onClick={onClose}>تسجيل الدخول</Link>
           )}

@@ -24,7 +24,7 @@ function GoogleLogo() {
 }
 
 export default function Login() {
-  const { loading, signedIn, name, email, login, logout } = useAuth();
+  const { loading, signedIn, name, profile, login, logout } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
@@ -50,7 +50,7 @@ export default function Login() {
       ) : signedIn ? (
         <>
           <h1>{name}</h1>
-          <p className="login-text" dir="ltr">{email}</p>
+          {profile && <p className="login-text">{profile.level}</p>}
           <Link to="/home" className="btn">الذهاب للرئيسية</Link>
           <button type="button" className="text-btn" onClick={logout}>تسجيل الخروج</button>
         </>

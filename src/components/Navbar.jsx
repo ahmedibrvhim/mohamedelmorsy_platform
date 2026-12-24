@@ -5,7 +5,7 @@ import Avatar from './Avatar.jsx';
 import { useAuth } from '../auth.jsx';
 
 const Navbar = forwardRef(function Navbar({ open, onMenu }, menuRef) {
-  const { loading, signedIn, name, logout } = useAuth();
+  const { loading, signedIn, name, profile, openProfile, logout } = useAuth();
 
   return (
     <header className="navbar">
@@ -28,16 +28,15 @@ const Navbar = forwardRef(function Navbar({ open, onMenu }, menuRef) {
       {/* wide screens only: on phones the account lives in the sidebar */}
       {!loading && (
         <div className="account">
-          <Link to="/login" className="user-chip">
-            <span className="user-pic">
+          {signedIn && (
+            <button type="button" className="user-chip" onClick={openProfile} title="تعديل الملف الشخصي">
               <Avatar />
-              {signedIn && <span className="status-dot" aria-hidden="true" />}
-            </span>
-            <span className="user-info">
-              <small>مسجل الدخول كـ</small>
-              <strong>{name}</strong>
-            </span>
-          </Link>
+              <span className="user-info">
+                <strong>{name}</strong>
+                <small>{profile?.level || 'أكمل بياناتك'}</small>
+              </span>
+            </button>
+          )}
           {signedIn ? (
             <button type="button" className="icon-btn" onClick={logout} aria-label="تسجيل الخروج" title="تسجيل الخروج">
               <Icon name="logout" />
