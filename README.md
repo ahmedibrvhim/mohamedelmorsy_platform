@@ -11,7 +11,7 @@ Framework: Vite · Build: `npm run build` · Output: `dist`
 
 ## Files
 - `src/pages/Intro.jsx` — first page (picture, title, button)
-- `src/pages/Home.jsx` — home page (empty for now)
+- `src/pages/Home.jsx` — home page
 - `src/components/` — navbar, sidebar and the layout that holds them
 - `src/links.js` — menu names and addresses
 - `src/firebase.js` — Firebase project settings

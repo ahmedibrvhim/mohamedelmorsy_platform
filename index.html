@@ -3,11 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="dark only" />
+    <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#030611" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>" />
     <title>منصة المرسي</title>
-    <style>html{background:#030611}</style>
+    <style>html{background:#030611}html[data-theme="light"]{background:#f0fafc}</style>
+    <script>
+      try {
+        if (localStorage.getItem('theme') === 'light') {
+          document.documentElement.dataset.theme = 'light';
+          document.querySelector('meta[name="theme-color"]').content = '#f0fafc';
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

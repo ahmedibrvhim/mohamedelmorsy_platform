@@ -2,6 +2,7 @@ import { forwardRef } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import Avatar from './Avatar.jsx';
+import ThemeToggle from './ThemeToggle.jsx';
 import { useAuth } from '../auth.jsx';
 
 const Navbar = forwardRef(function Navbar({ open, onMenu }, menuRef) {
@@ -24,6 +25,8 @@ const Navbar = forwardRef(function Navbar({ open, onMenu }, menuRef) {
       <Link to="/home" className="brand">
         منصة المرسي
       </Link>
+
+      <ThemeToggle />
 
       {/* wide screens only: on phones the account lives in the sidebar */}
       {!loading && (

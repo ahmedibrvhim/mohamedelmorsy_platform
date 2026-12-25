@@ -11,6 +11,14 @@ service cloud.firestore {
         && (!('code' in request.resource.data)
           || getAfter(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.uid == uid);
     }
+    // visitor counter: anyone can see it, and it can only go up by one
+    match /stats/visits {
+      allow get: if true;
+      allow create: if request.resource.data.keys().hasOnly(['count'])
+        && request.resource.data.count == 1;
+      allow update: if request.resource.data.keys().hasOnly(['count'])
+        && request.resource.data.count == resource.data.count + 1;
+    }
     // one document per taken code, so two users can never hold the same one
     match /codes/{code} {
       allow get: if request.auth != null;
