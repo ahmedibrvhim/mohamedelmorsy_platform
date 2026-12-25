@@ -93,9 +93,15 @@ export function AuthProvider({ children }) {
     isNew,
     endWelcome: () => setWelcome(false),
     login: async () => {
-      await signInWithPopup(auth, googleProvider);
+      // set before the popup, so the portal appears the moment the account arrives
       setIsNew(false);
       setWelcome(true);
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (e) {
+        setWelcome(false);
+        throw e;
+      }
     },
     logout: () => {
       setWelcome(false);

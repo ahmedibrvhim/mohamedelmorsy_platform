@@ -545,21 +545,16 @@ html, .sidebar, .profile-dialog { touch-action: pan-x pan-y; }
   .sidebar-full + .sidebar-exit { margin-top: 0; }
 }
 
-/* ── Welcome gate after sign-in ── */
-.gate { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; overflow: hidden; }
-.gate-door { position: absolute; top: 0; bottom: 0; width: 50.5%; background: linear-gradient(var(--angle), var(--black) 40%, var(--navy)); }
-.gate-door:nth-child(1) { left: 0; --angle: 90deg; --away: -101%; border-right: 2px solid var(--blue); }
-.gate-door:nth-child(2) { right: 0; --angle: 270deg; --away: 101%; border-left: 2px solid var(--blue); }
-.gate-content { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 30px 24px; width: min(360px, calc(100% - 40px)); border: 1px solid var(--line); border-radius: 28px; background: var(--black); box-shadow: 0 0 60px rgba(var(--glow), 0.45); text-align: center; overflow-wrap: anywhere; }
-.gate-content .avatar { width: 108px; height: 108px; }
-.gate-content h2 { font-family: 'El Messiri', 'Cairo', sans-serif; font-size: 1.8rem; }
-.gate-content p { color: var(--blue-light); font-weight: 700; }
-.gate-content { animation: rise 0.6s ease-out both; }
-.gate-door { transition: transform 1.4s cubic-bezier(0.7, 0, 0.3, 1); }
-.gate.is-opening .gate-door { transform: translateX(var(--away)); }
-.gate.is-opening .gate-content { animation: gate-leave 0.6s ease forwards; }
-@keyframes gate-leave { to { opacity: 0; transform: scale(1.15); } }
-@media (prefers-reduced-motion: reduce) {
-  .gate-content, .gate.is-opening .gate-content { animation: none; }
-  .gate-door { transition: none; }
-}
+/* ── Portal after sign-in ── */
+.portal { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 24px; overflow-y: auto; text-align: center; background: var(--page-bg); transition: opacity 0.7s, transform 0.7s; }
+.portal.is-leaving { opacity: 0; transform: scale(1.25); }
+.portal-ring { position: relative; display: grid; place-items: center; flex: none; width: 172px; height: 172px; }
+.portal-ring::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(transparent 10%, var(--blue) 70%, var(--blue-light)); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); animation: turn 1.2s linear infinite; }
+.portal.is-ready .portal-ring::before { background: var(--blue); animation: none; }
+.portal-ring .avatar { width: 140px; height: 140px; }
+.portal-text { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 100%; overflow-wrap: anywhere; animation: rise 0.6s ease-out both; }
+.portal-role { padding: 3px 18px; border: 1px solid var(--line); border-radius: 999px; background: rgba(var(--glow), 0.16); color: var(--blue-light); font-weight: 700; }
+.portal-text h2 { font-family: 'El Messiri', 'Cairo', sans-serif; font-size: clamp(1.8rem, 8vw, 2.6rem); line-height: 1.5; }
+.portal-text .btn { font-family: 'Cairo', system-ui, sans-serif; cursor: pointer; margin-top: 16px; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .portal, .portal-text, .portal-ring::before { animation: none; transition: none; } }
