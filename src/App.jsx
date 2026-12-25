@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import useIntroOnReturn from './useIntroOnReturn.js';
 import Layout from './components/Layout.jsx';
 import Intro from './pages/Intro.jsx';
 import Home from './pages/Home.jsx';
@@ -6,6 +7,8 @@ import Login from './pages/Login.jsx';
 import Students from './pages/Students.jsx';
 
 export default function App() {
+  useIntroOnReturn();
+
   return (
     <Routes>
       <Route index element={<Intro />} />

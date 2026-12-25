@@ -14,6 +14,13 @@ export default function Layout() {
   const { profileOpen, welcome, signedIn } = useAuth();
   const { pathname } = useLocation();
   const close = useCallback(() => setOpen(false), []);
+  // true once the gate has finished checking the account
+  const [checked, setChecked] = useState(false);
+  const onChecked = useCallback(() => setChecked(true), []);
+
+  useEffect(() => {
+    if (!welcome) setChecked(false);
+  }, [welcome]);
 
   // Close when the page changes (also covers the browser's back button).
   useEffect(close, [pathname, close]);
@@ -31,9 +38,9 @@ export default function Layout() {
       <main className="page">
         <Outlet />
       </main>
-      {profileOpen && <ProfileDialog />}
-      {/* a new student fills the profile first, then sees the gate */}
-      {welcome && signedIn && !profileOpen && <Welcome />}
+      {/* during sign-in the gate closes first, then a new student gets the profile form */}
+      {profileOpen && (!welcome || checked) && <ProfileDialog />}
+      {welcome && signedIn && <Welcome onChecked={onChecked} />}
     </div>
   );
 }

@@ -3,7 +3,7 @@
   "short_name": "المُرسي",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "/home",
+  "start_url": "/",
   "display": "fullscreen",
   "background_color": "#030611",
   "theme_color": "#030611",
