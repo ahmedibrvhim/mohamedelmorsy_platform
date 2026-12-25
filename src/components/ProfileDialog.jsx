@@ -142,7 +142,7 @@ export default function ProfileDialog() {
         )}
         <label className="field">
           رقم الموبايل
-          <input type="tel" dir="ltr" value={form.phone} onChange={set('phone')} autoComplete="tel" placeholder="01012345678" required={!isAdmin} />
+          <input type="tel" dir="ltr" value={form.phone} onChange={set('phone')} autoComplete="tel" required={!isAdmin} />
         </label>
 
         {error && <p className="login-error" role="alert">{error}</p>}
