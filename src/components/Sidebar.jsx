@@ -29,7 +29,6 @@ export default function Sidebar({ open, onClose }) {
           <button ref={closeRef} type="button" className="icon-btn" onClick={onClose} aria-label="إغلاق القائمة">
             <Icon name="close" />
           </button>
-          {isAdmin && <span className="crown"><Icon name="crown" /></span>}
           <Avatar />
           <p className="user-name">{loading ? '…' : name}</p>
           {isAdmin ? (

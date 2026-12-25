@@ -421,8 +421,6 @@ h1 span { display: inline-block; } /* on narrow screens the title breaks into tw
   animation: spin 5s linear infinite;
 }
 @keyframes spin { to { --spin: 360deg; } }
-.crown { color: #ffd45c; line-height: 0; }
-.crown .icon { width: 36px; height: 36px; }
 .is-admin .avatar { background: linear-gradient(160deg, #fff0b8, #b8860b); box-shadow: 0 0 26px rgba(255, 196, 55, 0.6); }
 .user-card.is-admin .avatar { width: 108px; height: 108px; padding: 4px; }
 .user-card.is-admin .user-name { color: #ffe29a; font-size: 1.6rem; }
