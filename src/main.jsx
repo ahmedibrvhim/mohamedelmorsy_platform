@@ -17,10 +17,26 @@ document.addEventListener('gesturestart', (e) => e.preventDefault());
 // every time the site is opened or reloaded it starts at the intro page
 if (window.location.pathname !== '/') window.history.replaceState(null, '', '/');
 
-createRoot(document.getElementById('root')).render(
-  <BrowserRouter>
-    <AuthProvider>
-      <App />
-    </AuthProvider>
-  </BrowserRouter>
-);
+// Draw the page only after its fonts arrive, so the text never changes shape in front of the visitor.
+const fonts = ['400 1em Cairo', '600 1em Cairo', '700 1em Cairo', '700 1em "El Messiri"', '700 1em Amiri'];
+// the sample makes the browser fetch both the Arabic and the Latin files
+const loadFonts = () => Promise.all(fonts.map((font) => document.fonts.load(font, 'منصة Google 0123')));
+// the styles that name the font files must be read first
+const stylesReady = new Promise((done) => {
+  if (document.readyState === 'complete') done();
+  else window.addEventListener('load', done, { once: true });
+});
+// on a very slow connection show the page anyway
+const tooLong = new Promise((done) => setTimeout(done, 3000));
+
+function start() {
+  createRoot(document.getElementById('root')).render(
+    <BrowserRouter>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}
+
+Promise.race([stylesReady.then(loadFonts), tooLong]).catch(console.error).finally(start);
