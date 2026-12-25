@@ -1,5 +1,4 @@
-:root,
-.user-card.is-admin { /* the teacher card stays dark in both themes */
+:root {
   color-scheme: dark;
   --black: #030611;
   --navy: #0a1a3f;
@@ -487,6 +486,19 @@ a.teacher { text-decoration: none; }
 .user-chip.is-admin { border-color: rgba(var(--glow-light), 0.65); background: linear-gradient(135deg, rgba(var(--glow), 0.4), rgba(23, 70, 181, 0.14)); box-shadow: 0 0 20px rgba(var(--glow), 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
 @media (prefers-reduced-motion: reduce) { .user-card.is-admin { animation: none; } }
 
+/* light theme: the teacher card follows it, in the same sea blue */
+:root[data-theme='light'] .user-card.is-admin {
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 0%, rgba(var(--glow), 0.28), transparent 70%) padding-box,
+    linear-gradient(170deg, #ffffff, #dff3f8 50%, #c3e8f0) padding-box,
+    conic-gradient(from var(--spin), #075c7c, #0e86ad 18%, #9fe3f5 25%, #0e86ad 32%, #075c7c 50%, #0e86ad 68%, #9fe3f5 75%, #0e86ad 82%, #075c7c) border-box;
+  box-shadow: 0 18px 40px -18px rgba(var(--glow), 0.55), 0 0 22px rgba(var(--glow), 0.18);
+}
+:root[data-theme='light'] .user-card.is-admin .avatar { background: linear-gradient(160deg, #9fe3f5, #0e86ad 45%, #075c7c 70%, #0e86ad); box-shadow: 0 0 0 5px rgba(var(--glow), 0.12), 0 0 26px rgba(var(--glow), 0.4); }
+:root[data-theme='light'] .user-card.is-admin .avatar img, :root[data-theme='light'] .user-card.is-admin .avatar .icon { border-color: #fff; }
+:root[data-theme='light'] .user-card.is-admin .user-name { text-shadow: none; }
+:root[data-theme='light'] .user-card.is-admin .admin-badge { background: var(--button); color: #fff; }
+
 /* ── Students page ── */
 .students { width: min(900px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 .students h1 { font-size: 1.8rem; }
@@ -610,3 +622,5 @@ html, .sidebar, .profile-dialog { touch-action: pan-x pan-y; }
 
 /* no reload when the finger pulls the page down: normal scrolling still works */
 html, body { overscroll-behavior-y: none; }
+
+:root[data-theme='light'] .login-btn.is-quiet { color: var(--text); }
