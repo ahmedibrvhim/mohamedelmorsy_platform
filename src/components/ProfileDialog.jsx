@@ -24,10 +24,10 @@ const cleanPhone = (v) =>
   v.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s-]/g, '').replace(/^(\+|00)20/, '0');
 
 export default function ProfileDialog() {
-  const { isAdmin, name: shownName, profile, profileError, saveProfile, closeProfile } = useAuth();
+  const { isAdmin, mustName, profile, profileError, saveProfile, closeProfile, logout } = useAuth();
   const ref = useRef(null);
   const [form, setForm] = useState(() => {
-    const saved = { name: isAdmin ? shownName : '', level: '', subject: '', phone: '', code: '', photo: '', ...profile };
+    const saved = { name: '', level: '', subject: '', phone: '', code: '', photo: '', ...profile };
     const stage = stageOf(saved.level);
     return { ...saved, stage: stage?.name || '', level: stage ? saved.level : '' };
   });
@@ -80,7 +80,14 @@ export default function ProfileDialog() {
   }
 
   return (
-    <dialog ref={ref} className="profile-dialog" onClose={closeProfile} aria-labelledby="profile-title">
+    <dialog
+      ref={ref}
+      className="profile-dialog"
+      onCancel={(e) => mustName && e.preventDefault()}
+      // some browsers close on a second Escape anyway, so open it again
+      onClose={() => (mustName ? ref.current.showModal() : closeProfile())}
+      aria-labelledby="profile-title"
+    >
       <form onSubmit={submit}>
         <h2 id="profile-title">ملفك الشخصي</h2>
 
@@ -141,7 +148,11 @@ export default function ProfileDialog() {
         {error && <p className="login-error" role="alert">{error}</p>}
 
         <button type="submit" className="btn" disabled={busy || Boolean(picked)}>{busy ? 'جارٍ الحفظ…' : 'حفظ البيانات'}</button>
-        <button type="button" className="text-btn" onClick={closeProfile}>لاحقًا</button>
+        {mustName ? (
+          <button type="button" className="text-btn" onClick={logout}>تسجيل الخروج</button>
+        ) : (
+          <button type="button" className="text-btn" onClick={closeProfile}>لاحقًا</button>
+        )}
       </form>
     </dialog>
   );

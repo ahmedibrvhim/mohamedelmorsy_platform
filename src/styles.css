@@ -315,7 +315,9 @@ a.teacher { text-decoration: none; }
   cursor: pointer;
   box-shadow: 0 8px 28px rgba(47, 123, 255, 0.35);
 }
-.google-btn:disabled { opacity: 0.7; cursor: wait; }
+.google-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+.browser-note { color: var(--muted); font-size: 0.9rem; }
+.browser-note.is-blocked { align-self: stretch; padding: 10px 14px; border: 1px solid rgba(255, 180, 180, 0.45); border-radius: 14px; background: rgba(255, 120, 120, 0.1); color: #ffb4b4; font-weight: 600; }
 .login-error { color: #ffb4b4; font-size: 0.95rem; }
 .text-btn { border: 0; background: none; color: var(--blue-light); font: 600 0.95rem 'Cairo', system-ui, sans-serif; padding: 8px; cursor: pointer; text-decoration: none; }
 .login-btn:focus-visible, .google-btn:focus-visible, .text-btn:focus-visible, .user-chip:focus-visible { outline: 3px solid var(--blue-light); outline-offset: 2px; }
@@ -413,22 +415,44 @@ a.teacher { text-decoration: none; }
 .editor-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .profile-dialog .btn:disabled { opacity: 0.6; cursor: default; }
 
-/* ── Teacher card: gold, with a turning ring ── */
+/* ── Teacher card: the website blues, with a turning light on the edge ── */
 @property --spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 .user-card.is-admin {
-  border: 2px solid transparent;
-  background: linear-gradient(170deg, #3a2a06, #0a1024 70%) padding-box,
-    conic-gradient(from var(--spin), #7a5a12, #ffe9a3, #d9a520, #7a5a12, #ffe9a3, #7a5a12) border-box;
-  box-shadow: 0 0 34px rgba(255, 196, 55, 0.35);
-  animation: spin 5s linear infinite;
+  padding-top: 32px;
+  border: 1.5px solid transparent;
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 0%, rgba(47, 123, 255, 0.42), transparent 70%) padding-box,
+    linear-gradient(170deg, #10275f, var(--navy) 45%, #050b1f) padding-box,
+    conic-gradient(from var(--spin), #1b3f91, var(--blue) 18%, #e6f0ff 25%, var(--blue) 32%, #1b3f91 50%, var(--blue) 68%, #e6f0ff 75%, var(--blue) 82%, #1b3f91) border-box;
+  box-shadow: 0 18px 40px -14px rgba(47, 123, 255, 0.65), 0 0 28px rgba(47, 123, 255, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  animation: spin 7s linear infinite;
 }
 @keyframes spin { to { --spin: 360deg; } }
-.is-admin .avatar { background: linear-gradient(160deg, #fff0b8, #b8860b); box-shadow: 0 0 26px rgba(255, 196, 55, 0.6); }
-.user-card.is-admin .avatar { width: 108px; height: 108px; padding: 4px; }
-.user-card.is-admin .user-name { color: #ffe29a; font-size: 1.6rem; }
-.admin-badge { padding: 3px 16px; border-radius: 999px; background: linear-gradient(135deg, #ffe9a3, #d9a520); color: #241a02; font-weight: 700; font-size: 0.85rem; }
-.user-chip.is-admin { border-color: #d9a520; background: linear-gradient(135deg, rgba(217, 165, 32, 0.35), rgba(217, 165, 32, 0.08)); }
-.user-chip.is-admin small { color: #ffd45c; }
+.user-card.is-admin .avatar {
+  width: 108px;
+  height: 108px;
+  margin-bottom: 12px;
+  padding: 3px;
+  background: linear-gradient(160deg, #e6f0ff, var(--blue) 45%, #1b3f91 70%, var(--blue-light));
+  box-shadow: 0 0 0 5px rgba(125, 180, 255, 0.12), 0 0 34px rgba(47, 123, 255, 0.7);
+}
+.user-card.is-admin .avatar img, .user-card.is-admin .avatar .icon { border: 3px solid var(--black); }
+.user-card.is-admin .user-name { font-size: 1.6rem; text-shadow: 0 0 22px rgba(125, 180, 255, 0.65); }
+.admin-badge {
+  margin-top: 4px;
+  padding: 3px 16px;
+  border: 1px solid rgba(125, 180, 255, 0.55);
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(47, 123, 255, 0.45), rgba(23, 70, 181, 0.3));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  color: #e6f0ff;
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+/* thin line that fades at both ends, between the title and the buttons */
+.user-card.is-admin .user-actions { margin-top: 14px; padding-top: 4px; background: linear-gradient(90deg, transparent, rgba(125, 180, 255, 0.45), transparent) top / 100% 1px no-repeat; }
+.user-chip.is-admin { border-color: rgba(125, 180, 255, 0.65); background: linear-gradient(135deg, rgba(47, 123, 255, 0.4), rgba(23, 70, 181, 0.14)); box-shadow: 0 0 20px rgba(47, 123, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
 @media (prefers-reduced-motion: reduce) { .user-card.is-admin { animation: none; } }
 
 /* ── Students page ── */
@@ -441,3 +465,4 @@ a.teacher { text-decoration: none; }
 .students li div { display: flex; flex-direction: column; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .students li small { color: var(--muted); }
 .students li a { color: var(--blue-light); }
+.browser-note bdi { white-space: nowrap; }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import Avatar from '../components/Avatar.jsx';
+import { isGoogleBrowser } from '../browser.js';
 
 const messages = {
   'auth/popup-blocked': 'المتصفح منع نافذة تسجيل الدخول. اسمح بالنوافذ المنبثقة ثم حاول مرة أخرى.',
@@ -28,6 +29,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
+  const allowed = isGoogleBrowser();
 
   async function handleLogin() {
     setBusy(true);
@@ -58,10 +60,14 @@ export default function Login() {
         <>
           <h1>تسجيل الدخول</h1>
           <p className="login-text">سجّل بحساب جوجل للمتابعة إلى منصة المرسي</p>
-          <button type="button" className="google-btn" onClick={handleLogin} disabled={busy}>
+          <button type="button" className="google-btn" onClick={handleLogin} disabled={busy || !allowed} aria-describedby="chrome-note">
             <GoogleLogo />
             {busy ? 'جارٍ تسجيل الدخول…' : 'المتابعة باستخدام جوجل'}
           </button>
+          <p id="chrome-note" className={allowed ? 'browser-note' : 'browser-note is-blocked'}>
+            تسجيل الدخول يعمل على <bdi>Google Chrome</bdi> أو تطبيق <bdi>Google</bdi> فقط.
+            {!allowed && ' انسخ رابط الموقع وافتحه في أحدهما.'}
+          </p>
           {error && <p className="login-error" role="alert">{error}</p>}
           <Link to="/home" className="text-btn">المتابعة كزائر</Link>
         </>

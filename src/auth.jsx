@@ -3,7 +3,7 @@ import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import { doc, getDoc, writeBatch } from 'firebase/firestore/lite';
 import { auth, db, googleProvider } from './firebase.js';
 import { levels, subjects } from './levels.js';
-import { ADMIN_EMAILS, ADMIN_NAME } from './admin.js';
+import { ADMIN_EMAILS } from './admin.js';
 
 const AuthContext = createContext(null);
 const empty = { uid: null, data: null, error: '' };
@@ -39,7 +39,11 @@ export function AuthProvider({ children }) {
 
   // older profiles without a secondary grade or a subject are asked again
   const isAdmin = Boolean(account?.emailVerified && ADMIN_EMAILS.includes(account.email));
-  const complete = isAdmin || Boolean(profile?.code) && levels.includes(profile?.level) && subjects.includes(profile?.subject);
+  const complete = isAdmin
+    ? Boolean(profile?.name)
+    : Boolean(profile?.code) && levels.includes(profile?.level) && subjects.includes(profile?.subject);
+  // the teacher cannot skip the window until he writes his name (unless loading failed)
+  const mustName = isAdmin && !loading && !profile?.name && !record.error;
 
   // merge: an empty picture never erases a saved one
   async function saveProfile({ photo, ...fields }) {
@@ -74,7 +78,8 @@ export function AuthProvider({ children }) {
     profile,
     isAdmin,
     profileError: record.error,
-    name: profile?.name || (isAdmin ? ADMIN_NAME : signedIn ? 'طالب جديد' : 'زائر'),
+    mustName,
+    name: profile?.name || (isAdmin ? 'المعلم' : signedIn ? 'طالب جديد' : 'زائر'),
     photo: profile?.photo || null,
     profileOpen: signedIn && !loading && (editing || (!complete && !dismissed)),
     openProfile: () => setEditing(true),
