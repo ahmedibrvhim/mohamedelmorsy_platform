@@ -1,4 +1,4 @@
-# منصة الحوت في الدراسات والتاريخ
+# منصة المرسي
 
 React + Vite + CSS.
 
@@ -18,7 +18,7 @@ Framework: Vite · Build: `npm run build` · Output: `dist`
 - `src/auth.jsx` — Google sign-in and sign-out
 - `src/pages/Login.jsx` — login page (`/login`)
 - `src/styles.css` — colors, sizes, animation
-- `src/assets/hero-pic.jpg` — circle picture (`hero-pic-original.jpg` is your full picture)
+- `src/assets/hero-pic.jpg` — picture on the first page
 
 ## Firebase console (needed once)
 1. Authentication → Get started → Sign-in method → Google → Enable → pick a support email → Save.

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth.jsx';
-import { levels, subjects } from '../levels.js';
+import { stages, subjects, stageOf } from '../levels.js';
 import Icon from './Icon.jsx';
 import PhotoEditor from './PhotoEditor.jsx';
 
@@ -28,7 +28,8 @@ export default function ProfileDialog() {
   const ref = useRef(null);
   const [form, setForm] = useState(() => {
     const saved = { name: isAdmin ? shownName : '', level: '', subject: '', phone: '', code: '', photo: '', ...profile };
-    return { ...saved, level: levels.includes(saved.level) ? saved.level : '' };
+    const stage = stageOf(saved.level);
+    return { ...saved, stage: stage?.name || '', level: stage ? saved.level : '' };
   });
   const [picked, setPicked] = useState(null); // picture being edited
   const [busy, setBusy] = useState(false);
@@ -39,6 +40,12 @@ export default function ProfileDialog() {
   }, []);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  // a new stage clears the grade and picks that stage's subject
+  const setStage = (e) => {
+    const stage = stages.find((s) => s.name === e.target.value);
+    setForm((f) => ({ ...f, stage: stage.name, level: '', subject: stage.subject }));
+  };
 
   async function pickPhoto(e) {
     const file = e.target.files[0];
@@ -105,9 +112,16 @@ export default function ProfileDialog() {
             </label>
         <label className="field">
           المرحلة الدراسية
-          <select value={form.level} onChange={set('level')} required>
-            <option value="" disabled>اختر صفك</option>
-            {levels.map((item) => <option key={item}>{item}</option>)}
+          <select value={form.stage} onChange={setStage} required>
+            <option value="" disabled>اختر المرحلة</option>
+            {stages.map((s) => <option key={s.name}>{s.name}</option>)}
+          </select>
+        </label>
+        <label className="field">
+          الصف
+          <select value={form.level} onChange={set('level')} required disabled={!form.stage}>
+            <option value="" disabled>{form.stage ? 'اختر صفك' : 'اختر المرحلة أولًا'}</option>
+            {stages.find((s) => s.name === form.stage)?.levels.map((item) => <option key={item}>{item}</option>)}
           </select>
         </label>
         <label className="field">

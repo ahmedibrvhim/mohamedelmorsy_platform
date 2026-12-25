@@ -22,7 +22,7 @@ const Navbar = forwardRef(function Navbar({ open, onMenu }, menuRef) {
       </button>
 
       <Link to="/home" className="brand">
-        <span aria-hidden="true">🧭</span> منصة الحوت
+        <span aria-hidden="true">🧭</span> منصة المرسي
       </Link>
 
       {/* wide screens only: on phones the account lives in the sidebar */}

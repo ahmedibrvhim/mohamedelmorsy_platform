@@ -3,23 +3,17 @@ import heroPic from '../assets/hero-pic.jpg';
 
 export default function Intro() {
   return (
-    <main className="screen">
-      <div className="hero">
-        <div className="hero-float">
-          <div className="hero-frame">
-            <img src={heroPic} alt="بوصلة على خريطة قديمة" width="440" height="440" draggable="false" />
-          </div>
-        </div>
-        <div className="hero-glow" aria-hidden="true" />
+    <main className="screen intro">
+      <h1>منصة المرسي</h1>
+
+      <div className="poster">
+        <img src={heroPic} alt="الأستاذ محمد المرسي يحمل مجسم الكرة الأرضية" width="960" height="1050" draggable="false" />
       </div>
 
       <div className="intro-text">
-        <h1>
-          <span>منصة الحوت</span> <span>في الدراسات والتاريخ</span>
-        </h1>
-        <p className="teacher">
-          للأستاذ محمد المرسي <span aria-hidden="true">🧭</span>
-        </p>
+        <h2>الأستاذ محمد المرسي</h2>
+        <p className="teacher">أستاذ التاريخ للبكالوريا والثانوية العامة</p>
+        <a className="phone" href="tel:01096344332" dir="ltr">01096344332</a>
         <Link to="/home" className="btn">انقر للدخول</Link>
       </div>
     </main>
