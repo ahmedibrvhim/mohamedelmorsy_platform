@@ -13,6 +13,8 @@
     radial-gradient(ellipse 80% 50% at 50% 110%, #08143a, transparent 70%),
     var(--black);
   --nav-height: 68px;
+  /* picture size: follows both screen width and height */
+  --hero-size: clamp(170px, min(68vw, 42svh), 370px);
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -34,38 +36,52 @@ body { color: var(--text); font-family: 'Cairo', system-ui, sans-serif; line-hei
   background: var(--page-bg);
 }
 
-/* ── Intro page: maroon, parchment and gold, taken from the poster ── */
-.intro {
-  --parchment: #f1dfb8;
-  --gold: #e0b458;
-  --maroon: #6e1526;
-  gap: clamp(10px, 2.2svh, 22px);
-  background: radial-gradient(ellipse 90% 70% at 50% 35%, #46101d, transparent 75%), #14090c;
-}
-.intro h1 { color: var(--parchment); font-size: clamp(2.1rem, min(11vw, 7svh), 3.6rem); line-height: 1.3; text-shadow: 0 4px 24px rgba(0, 0, 0, 0.6); }
+/* ── Circle picture ── */
+.hero { display: flex; flex-direction: column; align-items: center; }
 
-.poster {
-  width: min(100%, 440px, 46svh);
-  padding: 5px;
-  border-radius: 24px;
-  background: linear-gradient(160deg, #ffe6a8, #9a6b22 50%, #e0b458);
-  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.75), 0 0 40px rgba(224, 180, 88, 0.25);
-}
-.poster img { display: block; width: 100%; height: auto; border-radius: 19px; user-select: none; -webkit-touch-callout: none; }
+.hero-float { animation: float 6s ease-in-out infinite; }
 
-.intro-text { display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1.4svh, 12px); animation: rise 0.9s ease-out both; }
-.intro h2 {
-  padding: 2px 26px 6px;
-  border-radius: 6px;
-  background: var(--parchment);
-  color: var(--maroon);
-  font-family: 'El Messiri', 'Cairo', sans-serif;
-  font-size: clamp(1.4rem, 6.4vw, 2.1rem);
+.hero-frame {
+  width: var(--hero-size);
+  aspect-ratio: 1;
+  padding: 6px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, var(--blue-light), #1b3f91 45%, var(--blue));
+  box-shadow: 0 0 30px rgba(47, 123, 255, 0.35), 0 22px 45px -8px rgba(47, 123, 255, 0.55);
 }
-.teacher { color: #f8efe0; font-size: clamp(0.95rem, 4.1vw, 1.25rem); font-weight: 600; text-wrap: balance; }
-.phone { padding: 4px 24px; border: 2px solid var(--gold); border-radius: 999px; background: var(--maroon); color: #fff; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.04em; text-decoration: none; }
-.intro .btn { border-color: #ffe6a8; background: linear-gradient(135deg, #f4d488, #c9932f); color: #2a0a10; box-shadow: 0 8px 28px rgba(224, 180, 88, 0.3); }
-.phone:focus-visible, .intro .btn:focus-visible { outline: 3px solid var(--parchment); outline-offset: 3px; }
+.hero-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 4px solid var(--black);
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* blue light under the picture: grows when the picture comes down */
+.hero-glow {
+  width: calc(var(--hero-size) * 0.8);
+  height: 26px;
+  margin-top: clamp(14px, 3svh, 30px);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(70, 145, 255, 0.95), rgba(47, 123, 255, 0.35) 45%, transparent 70%);
+  filter: blur(8px);
+  animation: glow 6s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(6px); }
+  50%      { transform: translateY(-12px); }
+}
+@keyframes glow {
+  0%, 100% { transform: scale(1.08); opacity: 1; }
+  50%      { transform: scale(0.78); opacity: 0.55; }
+}
+
+/* ── Text and button ── */
+.intro-text { display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1.6svh, 14px); animation: rise 0.9s ease-out both; }
 
 h1 {
   font-family: 'El Messiri', 'Cairo', sans-serif;
@@ -74,6 +90,9 @@ h1 {
   text-wrap: balance;
   text-shadow: 0 0 24px rgba(47, 123, 255, 0.45);
 }
+h1 span { display: inline-block; } /* on narrow screens the title breaks into two tidy lines */
+
+.teacher { color: var(--muted); font-size: clamp(1.05rem, 4.4vw, 1.35rem); font-weight: 600; }
 
 .btn {
   display: inline-flex;
@@ -103,12 +122,15 @@ h1 {
 
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
 
+.intro-text h2 { font-family: 'El Messiri', 'Cairo', sans-serif; font-size: clamp(1.3rem, 5.6vw, 1.9rem); }
+a.teacher { text-decoration: none; }
+
 /* ── Phone turned sideways: picture beside the text ── */
 @media (orientation: landscape) and (max-height: 520px) {
-  .intro { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; column-gap: 5vw; }
-  .intro h1 { grid-column: 2; align-self: end; }
-  .poster { grid-column: 1; grid-row: 1 / span 2; width: min(42vw, 78svh); }
-  .intro-text { grid-column: 2; align-self: start; }
+  .screen { flex-direction: row; flex-wrap: wrap; align-content: center; column-gap: 6vw; }
+  .screen h1 { width: 100%; }
+  .screen .hero { --hero-size: min(56svh, 34vw); }
+  h1 { font-size: clamp(1.4rem, 3.8vw, 2.1rem); }
 }
 
 /* ── Pages after the intro: navbar + sidebar ── */
