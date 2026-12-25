@@ -2,18 +2,18 @@ import { useEffect, useState } from 'react';
 import Avatar from './Avatar.jsx';
 import { useAuth } from '../auth.jsx';
 
-const CHECK_MS = 2400; // the doors stay closed at least this long
-const HOLD_MS = 3000; // time to read the welcome before the platform appears
+const CHECK_MS = 2400; // the gate stays closed at least this long
+const HOLD_MS = 2400; // welcome appears in 0.9s, stays 1.5s, then fades into the platform
 const LEAVE_MS = 700; // same as the .is-leaving animation
 
-// The gate shown after signing in: the doors close, the account is checked,
-// then they open on the teacher or student portal, which leads into the platform by itself.
+// The gate shown after signing in: the gate closes, the account is checked,
+// then it opens on the teacher or student portal, which leads into the platform by itself.
 export default function Welcome({ onChecked }) {
   const { loading, profileOpen, name, isAdmin, isNew, endWelcome } = useAuth();
   const [waited, setWaited] = useState(false);
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  // a new account fills the profile in front of the closed doors first
+  // a new account fills the profile in front of the closed gate first
   const ready = waited && !loading && !profileOpen;
 
   useEffect(() => {
@@ -25,7 +25,7 @@ export default function Welcome({ onChecked }) {
     if (waited && !loading) onChecked();
   }, [waited, loading, onChecked]);
 
-  // once open, the doors stay open
+  // once open, the gate stays open
   useEffect(() => {
     if (ready) setOpen(true);
   }, [ready]);
@@ -46,6 +46,8 @@ export default function Welcome({ onChecked }) {
 
   return (
     <div className={['portal', isAdmin && 'is-admin', open && 'is-open', leaving && 'is-leaving'].filter(Boolean).join(' ')} role="dialog" aria-modal="true" aria-label="مرحبًا">
+      <div className="gate-cover" aria-hidden="true" />
+
       {open && (
         <div className="portal-view">
           <div className="portal-content">
@@ -58,9 +60,6 @@ export default function Welcome({ onChecked }) {
           </div>
         </div>
       )}
-
-      <div className="door door-left" aria-hidden="true" />
-      <div className="door door-right" aria-hidden="true" />
 
       <div className="gate-lock" aria-hidden={open}>
         <div className="gate-emblem">
