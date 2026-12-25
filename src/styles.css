@@ -544,3 +544,18 @@ html, .sidebar, .profile-dialog { touch-action: pan-x pan-y; }
   .sidebar-full { display: flex; }
   .sidebar-full + .sidebar-exit { margin-top: 0; }
 }
+
+/* ── Welcome gate after sign-in ── */
+.gate { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; overflow: hidden; }
+.gate-door { position: absolute; top: 0; bottom: 0; width: 50.5%; background: linear-gradient(var(--angle), var(--black) 40%, var(--navy)); }
+.gate-door:nth-child(1) { left: 0; --angle: 90deg; --away: -101%; border-right: 2px solid var(--blue); }
+.gate-door:nth-child(2) { right: 0; --angle: 270deg; --away: 101%; border-left: 2px solid var(--blue); }
+.gate-content { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 30px 24px; width: min(360px, calc(100% - 40px)); border: 1px solid var(--line); border-radius: 28px; background: var(--black); box-shadow: 0 0 60px rgba(var(--glow), 0.45); text-align: center; overflow-wrap: anywhere; }
+.gate-content .avatar { width: 108px; height: 108px; }
+.gate-content h2 { font-family: 'El Messiri', 'Cairo', sans-serif; font-size: 1.8rem; }
+.gate-content p { color: var(--blue-light); font-weight: 700; }
+.gate.is-ready .gate-content { animation: gate-greet 3s ease both; }
+.gate.is-ready .gate-door { animation: gate-open 1s 2s cubic-bezier(0.7, 0, 0.3, 1) forwards; }
+@keyframes gate-greet { 0% { opacity: 0; transform: scale(0.8); } 15%, 66% { opacity: 1; transform: none; } 85%, 100% { opacity: 0; transform: scale(1.15); } }
+@keyframes gate-open { to { transform: translateX(var(--away)); } }
+@media (prefers-reduced-motion: reduce) { .gate.is-ready .gate-content, .gate.is-ready .gate-door { animation: none; } }

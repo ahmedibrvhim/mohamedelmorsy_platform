@@ -14,6 +14,8 @@ export function AuthProvider({ children }) {
   const [record, setRecord] = useState(empty); // the saved profile of one user
   const [editing, setEditing] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  const [welcome, setWelcome] = useState(false); // set only by a fresh sign-in
+  const [isNew, setIsNew] = useState(false);
   const uid = account?.uid;
 
   useEffect(() => onAuthStateChanged(auth, setAccount), []);
@@ -47,6 +49,7 @@ export function AuthProvider({ children }) {
 
   // merge: an empty picture never erases a saved one
   async function saveProfile({ photo, ...fields }) {
+    const firstTime = !record.data;
     const data = photo ? { ...fields, photo } : fields;
     const codeRef = data.code && doc(db, 'codes', data.code);
     const takenByOther = async () => {
@@ -67,6 +70,7 @@ export function AuthProvider({ children }) {
       if (codeRef) await takenByOther(); // someone took it a moment earlier
       throw e;
     }
+    if (firstTime) setIsNew(true);
     setRecord((r) => ({ uid, data: { ...r.data, ...data }, error: '' }));
     setEditing(false);
   }
@@ -85,8 +89,18 @@ export function AuthProvider({ children }) {
     openProfile: () => setEditing(true),
     closeProfile: () => { setEditing(false); setDismissed(true); },
     saveProfile,
-    login: () => signInWithPopup(auth, googleProvider),
-    logout: () => signOut(auth),
+    welcome,
+    isNew,
+    endWelcome: () => setWelcome(false),
+    login: async () => {
+      await signInWithPopup(auth, googleProvider);
+      setIsNew(false);
+      setWelcome(true);
+    },
+    logout: () => {
+      setWelcome(false);
+      return signOut(auth);
+    },
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

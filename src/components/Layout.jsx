@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Navbar from './Navbar.jsx';
 import Sidebar from './Sidebar.jsx';
+import Welcome from './Welcome.jsx';
 import ProfileDialog from './ProfileDialog.jsx';
 import { useAuth } from '../auth.jsx';
 
@@ -10,7 +11,7 @@ export default function Layout() {
   const [open, setOpen] = useState(false);
   const menuRef = useRef(null);
   const wasOpen = useRef(false);
-  const { profileOpen } = useAuth();
+  const { profileOpen, welcome, signedIn } = useAuth();
   const { pathname } = useLocation();
   const close = useCallback(() => setOpen(false), []);
 
@@ -31,6 +32,8 @@ export default function Layout() {
         <Outlet />
       </main>
       {profileOpen && <ProfileDialog />}
+      {/* a new student fills the profile first, then sees the gate */}
+      {welcome && signedIn && !profileOpen && <Welcome />}
     </div>
   );
 }
