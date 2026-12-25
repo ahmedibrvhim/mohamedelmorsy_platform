@@ -2,8 +2,6 @@
 // Edge, Opera, Samsung Internet and browsers inside apps like Facebook are not counted.
 export function isGoogleBrowser(nav = navigator) {
   const ua = nav.userAgent;
-  // opened from an iPhone or iPad home screen icon: it does not say which browser added it
-  if (nav.standalone === true) return true;
   // the Google app on Android and iPhone
   if (/GSA\//.test(ua)) return true;
   // browsers inside other apps
