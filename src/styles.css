@@ -607,3 +607,6 @@ html, .sidebar, .profile-dialog { touch-action: pan-x pan-y; }
 .screen .hero { animation: arrive 0.9s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .screen .intro-text { animation-delay: 0.35s; }
 @media (prefers-reduced-motion: reduce) { .screen > h1, .screen .hero { animation: none; } }
+
+/* no reload when the finger pulls the page down: normal scrolling still works */
+html, body { overscroll-behavior-y: none; }
