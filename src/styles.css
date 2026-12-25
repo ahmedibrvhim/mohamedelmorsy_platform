@@ -14,7 +14,7 @@
     var(--black);
   --nav-height: 68px;
   /* picture size: follows both screen width and height */
-  --hero-size: clamp(170px, min(68vw, 42svh), 370px);
+  --hero-size: clamp(200px, min(88vw, 39svh), 440px);
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -36,25 +36,23 @@ body { color: var(--text); font-family: 'Cairo', system-ui, sans-serif; line-hei
   background: var(--page-bg);
 }
 
-/* ── Circle picture ── */
+/* ── Picture: the frame follows its shape ── */
 .hero { display: flex; flex-direction: column; align-items: center; }
 
 .hero-float { animation: float 6s ease-in-out infinite; }
 
 .hero-frame {
   width: var(--hero-size);
-  aspect-ratio: 1;
   padding: 6px;
-  border-radius: 50%;
+  border-radius: 24px;
   background: linear-gradient(160deg, var(--blue-light), #1b3f91 45%, var(--blue));
   box-shadow: 0 0 30px rgba(47, 123, 255, 0.35), 0 22px 45px -8px rgba(47, 123, 255, 0.55);
 }
 .hero-frame img {
   display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 50%;
+  height: auto;
+  border-radius: 18px;
   border: 4px solid var(--black);
   user-select: none;
   -webkit-touch-callout: none;
@@ -129,7 +127,7 @@ a.teacher { text-decoration: none; }
 @media (orientation: landscape) and (max-height: 520px) {
   .screen { flex-direction: row; flex-wrap: wrap; align-content: center; column-gap: 6vw; }
   .screen h1 { width: 100%; }
-  .screen .hero { --hero-size: min(56svh, 34vw); }
+  .screen .hero { --hero-size: min(56svh, 38vw); }
   h1 { font-size: clamp(1.4rem, 3.8vw, 2.1rem); }
 }
 

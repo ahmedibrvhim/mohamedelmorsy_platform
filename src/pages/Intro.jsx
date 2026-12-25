@@ -9,7 +9,7 @@ export default function Intro() {
       <div className="hero">
         <div className="hero-float">
           <div className="hero-frame">
-            <img src={heroPic} alt="الأستاذ محمد المرسي" width="440" height="440" draggable="false" />
+            <img src={heroPic} alt="الأستاذ محمد المرسي" width="960" height="1050" draggable="false" />
           </div>
         </div>
         <div className="hero-glow" aria-hidden="true" />
