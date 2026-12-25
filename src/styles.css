@@ -514,8 +514,11 @@ a.teacher { text-decoration: none; }
 .home h1 { display: flex; flex-direction: column; align-items: center; font-size: 1rem; text-shadow: none; }
 .home-kicker { font-family: 'Cairo', system-ui, sans-serif; font-size: clamp(1.05rem, 4.8vw, 1.5rem); color: var(--muted); }
 .home-name {
+  font-family: 'Amiri', 'El Messiri', serif;
+  font-weight: 700;
+  padding-top: 0.25em;
   font-size: clamp(5rem, 28vw, 11rem);
-  line-height: 1.35;
+  line-height: 1.5;
   color: var(--blue-light);
   text-shadow: 0 0 44px rgba(var(--glow), 0.55);
 }
@@ -529,3 +532,15 @@ a.teacher { text-decoration: none; }
 .visitors { display: flex; flex-direction: column; align-items: center; width: min(360px, 100%); margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); }
 .visitors strong { color: var(--text); font-size: 2.2rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .home { animation: none; } }
+
+/* ── No zoom by double tap or pinch: scrolling still works ── */
+html, .sidebar, .profile-dialog { touch-action: pan-x pan-y; }
+
+/* ── Full screen button: navbar on wide screens, menu on phones ── */
+.sidebar-full { display: none; align-items: center; gap: 14px; flex: none; min-height: 50px; margin-top: auto; padding: 10px 16px; border: 1px solid var(--line); border-radius: 14px; background: none; color: var(--muted); font: 600 1rem 'Cairo', system-ui, sans-serif; cursor: pointer; }
+.sidebar-full:focus-visible { outline: 3px solid var(--blue-light); outline-offset: 2px; }
+@media (max-width: 720px) {
+  .nav-full { display: none; }
+  .sidebar-full { display: flex; }
+  .sidebar-full + .sidebar-exit { margin-top: 0; }
+}

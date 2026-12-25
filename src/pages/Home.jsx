@@ -8,10 +8,10 @@ export default function Home() {
   return (
     <section className="home">
       <h1>
-        <span className="home-kicker">اكتشف الدراسات والتاريخ بطريقة جديدة !</span>
-        <span className="home-name">المرسي</span>
+        <span className="home-kicker">اكتشف الدراسات و التاريخ بطريقة جديدة !</span>
+        <span className="home-name">المُرسي</span>
       </h1>
-      <p className="home-tagline">الدراسات والتاريخ كما لم تراهم من قبل 💪</p>
+      <p className="home-tagline">الدراسات و التاريخ كما لم تراهم من قبل 💪</p>
       <p className="home-call">دلدل ويلا بينا نبدأ</p>
 
       <div className="home-actions">

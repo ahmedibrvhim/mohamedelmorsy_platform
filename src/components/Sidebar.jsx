@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { links, adminLinks } from '../links.js';
 import Icon from './Icon.jsx';
+import FullscreenButton from './FullscreenButton.jsx';
 import Avatar from './Avatar.jsx';
 import { useAuth } from '../auth.jsx';
 
@@ -61,6 +62,8 @@ export default function Sidebar({ open, onClose }) {
             </NavLink>
           ))}
         </nav>
+
+        <FullscreenButton className="sidebar-full" withText />
 
         <Link to="/" className="sidebar-exit" onClick={onClose}>
           <Icon name="back" />

@@ -2,6 +2,7 @@ import { forwardRef } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import Avatar from './Avatar.jsx';
+import FullscreenButton from './FullscreenButton.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import { useAuth } from '../auth.jsx';
 
@@ -23,10 +24,11 @@ const Navbar = forwardRef(function Navbar({ open, onMenu }, menuRef) {
       </button>
 
       <Link to="/home" className="brand">
-        منصة المرسي
+        منصة المُرسي
       </Link>
 
       <ThemeToggle />
+      <FullscreenButton className="icon-btn nav-full" />
 
       {/* wide screens only: on phones the account lives in the sidebar */}
       {!loading && (

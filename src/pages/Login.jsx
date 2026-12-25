@@ -59,7 +59,7 @@ export default function Login() {
       ) : (
         <>
           <h1>تسجيل الدخول</h1>
-          <p className="login-text">سجّل بحساب جوجل للمتابعة إلى منصة المرسي</p>
+          <p className="login-text">سجّل بحساب جوجل للمتابعة إلى منصة المُرسي</p>
           <button type="button" className="google-btn" onClick={handleLogin} disabled={busy || !allowed} aria-describedby="chrome-note">
             <GoogleLogo />
             {busy ? 'جارٍ تسجيل الدخول…' : 'المتابعة باستخدام جوجل'}
