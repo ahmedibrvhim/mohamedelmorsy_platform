@@ -559,8 +559,9 @@ html, .sidebar, .profile-dialog { touch-action: pan-x pan-y; }
   animation: door-in 0.6s cubic-bezier(0.7, 0, 0.2, 1) both;
   transition: transform 1s cubic-bezier(0.76, 0, 0.24, 1) 0.35s, visibility 0s 1.35s;
 }
-.door::before { content: ''; position: absolute; inset: 16px; border: 1px solid var(--line); border-radius: 18px; }
-.door::after { content: ''; position: absolute; top: 0; bottom: 0; width: 3px; background: linear-gradient(transparent, var(--blue) 20%, var(--blue-light) 50%, var(--blue) 80%, transparent); box-shadow: 0 0 24px 4px rgba(var(--glow), 0.55); }
+.door::after { content: ''; position: absolute; top: 0; bottom: 0; width: 3px; background: linear-gradient(transparent, var(--blue) 20%, var(--blue-light) 50%, var(--blue) 80%, transparent); box-shadow: 0 0 24px 4px rgba(var(--glow), 0.55); animation: fade-out 0.25s 0.5s both; }
+/* the lit edges show only while the doors move, so no line stays in the middle */
+.is-open .door::after { animation: none; }
 .door-left { left: 0; --from: -100%; }
 .door-right { right: 0; --from: 100%; }
 .door-left::after { right: 0; }
@@ -590,7 +591,6 @@ html, .sidebar, .profile-dialog { touch-action: pan-x pan-y; }
 .portal-content > :nth-child(2) { animation-delay: 0.68s; }
 .portal-content > :nth-child(3) { animation-delay: 0.82s; }
 .portal-content > :nth-child(4) { animation-delay: 0.95s; }
-.portal-content > :nth-child(5) { animation-delay: 1.08s; }
 .portal-role { padding: 4px 22px; border: 1px solid rgba(var(--glow-light), 0.45); border-radius: 999px; background: rgba(var(--glow), 0.18); color: var(--blue-light); font-size: 1.15rem; font-weight: 700; }
 .portal-ring { position: relative; display: grid; place-items: center; flex: none; width: 176px; height: 176px; margin-block: 8px; }
 .portal-ring::before { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--blue); box-shadow: 0 0 40px rgba(var(--glow), 0.5), inset 0 0 24px rgba(var(--glow), 0.3); }
@@ -599,7 +599,6 @@ html, .sidebar, .profile-dialog { touch-action: pan-x pan-y; }
 /* the teacher gets a turning light around the picture */
 .portal.is-admin .portal-ring::before { border: 0; background: conic-gradient(#1b3f91, var(--blue) 25%, #e6f0ff 35%, var(--blue) 45%, #1b3f91 60%, var(--blue-light) 85%, #1b3f91); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); box-shadow: none; animation: turn 3s linear infinite; }
 .portal-content h2 { font-family: 'El Messiri', 'Cairo', sans-serif; font-size: clamp(1.8rem, 8vw, 2.6rem); line-height: 1.5; }
-.portal-content .btn { font-family: 'Cairo', system-ui, sans-serif; cursor: pointer; margin-top: 16px; }
 
 @keyframes door-in { from { transform: translateX(var(--from)); } }
 @keyframes pop { from { opacity: 0; transform: scale(0.6); } }

@@ -3,10 +3,11 @@ import Avatar from './Avatar.jsx';
 import { useAuth } from '../auth.jsx';
 
 const CHECK_MS = 2400; // the doors stay closed at least this long
+const HOLD_MS = 3000; // time to read the welcome before the platform appears
 const LEAVE_MS = 700; // same as the .is-leaving animation
 
 // The gate shown after signing in: the doors close, the account is checked,
-// then they open on the teacher or student portal. It stays until the button is pressed.
+// then they open on the teacher or student portal, which leads into the platform by itself.
 export default function Welcome({ onChecked }) {
   const { loading, profileOpen, name, isAdmin, isNew, endWelcome } = useAuth();
   const [waited, setWaited] = useState(false);
@@ -29,10 +30,17 @@ export default function Welcome({ onChecked }) {
     if (ready) setOpen(true);
   }, [ready]);
 
-  function enter() {
-    setLeaving(true);
-    setTimeout(endWelcome, LEAVE_MS);
-  }
+  useEffect(() => {
+    if (!open) return;
+    const timer = setTimeout(() => setLeaving(true), HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [open]);
+
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(endWelcome, LEAVE_MS);
+    return () => clearTimeout(timer);
+  }, [leaving]);
 
   const role = isAdmin ? 'بوابة المعلم' : 'بوابة الطالب';
 
@@ -47,7 +55,6 @@ export default function Welcome({ onChecked }) {
             </div>
             <h2>أهلًا يا {name}</h2>
             <p className="portal-done">{isNew ? 'تم إنشاء حسابك بنجاح ✓' : 'تم تسجيل الدخول بنجاح ✓'}</p>
-            <button type="button" className="btn" onClick={enter} disabled={leaving} autoFocus>ادخل المنصة</button>
           </div>
         </div>
       )}
