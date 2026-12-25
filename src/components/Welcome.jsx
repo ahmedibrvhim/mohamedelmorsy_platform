@@ -1,31 +1,30 @@
-import { useEffect } from 'react';
+import { useState } from 'react';
 import Avatar from './Avatar.jsx';
 import { useAuth } from '../auth.jsx';
 
-const DURATION = 3000; // keep in step with the gate animation in styles.css
-
-// A gate that greets the user after signing in, then opens onto the page.
+// A gate that greets the user after signing in. It stays until the button is pressed.
 export default function Welcome() {
   const { loading, name, isNew, endWelcome } = useAuth();
+  const [opening, setOpening] = useState(false);
 
-  useEffect(() => {
-    if (loading) return;
-    const timer = setTimeout(endWelcome, DURATION);
-    return () => clearTimeout(timer);
-  }, [loading]);
+  function open() {
+    setOpening(true);
+    setTimeout(endWelcome, 1500); // the doors take 1.4s
+  }
 
   return (
-    <div className={loading ? 'gate' : 'gate is-ready'} role="status" onClick={loading ? undefined : endWelcome}>
+    <div className={opening ? 'gate is-opening' : 'gate'} role="dialog" aria-modal="true" aria-label="مرحبًا">
       <div className="gate-door" />
       <div className="gate-door" />
       <div className="gate-content">
         {loading ? (
-          <p>جارٍ فتح البوابة…</p>
+          <p role="status">جارٍ فتح البوابة…</p>
         ) : (
           <>
             <Avatar />
             <h2>أهلًا يا {name} 👋</h2>
             <p>{isNew ? 'تم إنشاء حسابك بنجاح ✓' : 'تم تسجيل الدخول بنجاح ✓'}</p>
+            <button type="button" className="btn" onClick={open} disabled={opening} autoFocus>ادخل المنصة</button>
           </>
         )}
       </div>
