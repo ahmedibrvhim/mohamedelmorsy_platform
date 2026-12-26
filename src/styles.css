@@ -500,15 +500,21 @@ a.teacher { text-decoration: none; }
 :root[data-theme='light'] .user-card.is-admin .admin-badge { background: var(--button); color: #fff; }
 
 /* ── Students page ── */
-.students { width: min(900px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.students { width: min(1120px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 .students h1 { font-size: 1.8rem; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .filters input, .filters select { flex: 1 1 180px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--black); color: var(--text); font: 400 1rem 'Cairo', system-ui, sans-serif; }
-.students ul { list-style: none; border-top: 1px solid var(--line); }
-.students li { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
-.students li div { display: flex; flex-direction: column; flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.students li small { color: var(--muted); }
-.students li a { color: var(--blue-light); }
+.students ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; list-style: none; }
+.student { min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+.student header { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.student header div { flex: 1; min-width: 0; }
+.student h2 { overflow: hidden; font-size: 1.1rem; line-height: 1.7; white-space: nowrap; overflow-wrap: anywhere; }
+.student dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.student dl div { padding: 6px 10px; border-radius: 12px; background: rgba(var(--glow), 0.09); overflow-wrap: anywhere; }
+.student dt { color: var(--muted); font-size: 0.8rem; }
+.student dd { font-weight: 700; font-size: 0.95rem; }
+.student .student-code { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+.student-code a { display: inline-block; padding-block: 6px; color: var(--blue-light); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .browser-note bdi { white-space: nowrap; }
 
 /* ── Home page ── */
@@ -836,4 +842,19 @@ html:has(.profile-dialog[open]) { overflow: hidden; }
 /* phones: the window fills the visible screen, so nothing hides behind the keyboard */
 @media (max-width: 600px), (max-height: 520px) and (pointer: coarse) {
   .profile-dialog { inset-inline: 0; bottom: auto; width: 100%; max-width: 100%; height: var(--view-height, 100dvh); max-height: none; margin: 0; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); border: 0; border-radius: 0; }
+}
+
+/* students page on big screens and touch boards */
+@media (min-width: 1600px) and (min-height: 800px) {
+  .students { width: min(1400px, 82vw); }
+  .students ul { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 20px; }
+  .student { padding: 20px; }
+  .student h2 { font-size: 1.35rem; }
+  .student dt { font-size: 1rem; }
+  .student dd { font-size: 1.15rem; }
+}
+/* very narrow phones: the picture goes above, so the name gets the whole row */
+@media (max-width: 374px) {
+  .student header { flex-direction: column; }
+  .student header div { flex: none; width: 100%; text-align: center; }
 }
