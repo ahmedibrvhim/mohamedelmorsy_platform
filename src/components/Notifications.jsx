@@ -5,6 +5,7 @@ import { auth, db } from '../firebase.js';
 import Icon from './Icon.jsx';
 import { useAuth } from '../auth.jsx';
 import { notificationsFor } from '../notifications.js';
+import { EVERY_MS, adhkar } from '../adhkar.js';
 
 // What was read belongs to the account: it is saved in reads/{uid}, so it follows the user to any device.
 // This browser keeps a copy too, for guests and for when the database cannot be reached.
@@ -49,6 +50,31 @@ export default function Notifications() {
     return () => { current = false; };
   }, [loading, signedIn, isAdmin, key, returns, open]);
 
+  const [dhikr, setDhikr] = useState(null); // { text, unread }
+  const [popup, setPopup] = useState(false);
+  const next = useRef(0);
+
+  // a new dhikr every minute while the site is in front; it is not saved in the database
+  useEffect(() => {
+    let hide;
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      setDhikr({ text: adhkar[next.current++ % adhkar.length], unread: true });
+      setPopup(true);
+      clearTimeout(hide);
+      hide = setTimeout(() => setPopup(false), 6000);
+    }, EVERY_MS);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(hide);
+    };
+  }, []);
+
+  // seeing the list reads the dhikr too
+  useEffect(() => {
+    if (open && dhikr?.unread) setDhikr({ ...dhikr, unread: false });
+  }, [open, dhikr]);
+
   // until this account's list arrives, show no number rather than a wrong one
   const seen = !loading && record && record.uid === uid ? record.ids : null;
   const items = loading ? [] : notificationsFor({ signedIn, isAdmin, requests, subscription: subscriptionError ? null : subscription });
@@ -67,6 +93,8 @@ export default function Notifications() {
       });
     return () => { current = false; };
   }, [loading, uid]);
+
+  const count = unread + (dhikr?.unread ? 1 : 0);
 
   // opening the list counts as reading it
   useEffect(() => {
@@ -104,17 +132,29 @@ export default function Notifications() {
         type="button"
         className="icon-btn"
         onClick={() => setOpen((v) => !v)}
-        aria-label={unread ? `الإشعارات، ${unread} جديد` : 'الإشعارات'}
+        aria-label={count ? `الإشعارات، ${count} جديد` : 'الإشعارات'}
         aria-expanded={open}
         aria-controls="notif-panel"
       >
         <Icon name="bell" />
-        {unread > 0 && <span className="notif-badge" aria-hidden="true">{unread.toLocaleString('ar-EG')}</span>}
+        {count > 0 && <span className="notif-badge" aria-hidden="true">{count.toLocaleString('ar-EG')}</span>}
       </button>
+
+      {popup && !open && (
+        <p className="dhikr-popup" role="status"><span aria-hidden="true">📿</span>{dhikr.text}</p>
+      )}
 
       {open && (
         <div id="notif-panel" className="notif-panel">
           <h2>الإشعارات</h2>
+          {dhikr && (
+            <ul>
+              <li>
+                <span className="notif-icon" aria-hidden="true">📿</span>
+                <div><strong>{dhikr.text}</strong></div>
+              </li>
+            </ul>
+          )}
           {items.length === 0 ? (
             <p className="notif-empty">لا توجد إشعارات</p>
           ) : (
