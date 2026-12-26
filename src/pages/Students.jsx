@@ -1,10 +1,56 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { collection, getDocs } from 'firebase/firestore/lite';
+import { collection, deleteDoc, doc, getDocs, setDoc, Timestamp } from 'firebase/firestore/lite';
 import { db } from '../firebase.js';
 import { useAuth } from '../auth.jsx';
 import { levels, subjects } from '../levels.js';
 import Icon from '../components/Icon.jsx';
+import { METHODS, formatDate, oneMonthAfter, statusOf } from '../subscription.js';
+
+const statuses = { pending: 'في انتظار التأكيد', active: 'مشترك', expired: 'انتهى الاشتراك', rejected: 'مرفوض', none: 'لم يدفع' };
+
+// The student's subscription, with the teacher's buttons to confirm, refuse or cancel it.
+function Subscription({ id, name, sub, onChange }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const status = statusOf(sub);
+
+  async function run(question, write) {
+    if (!window.confirm(`${question}\n${name}`)) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      await write(doc(db, 'subscriptions', id));
+    } catch (e) {
+      console.error(e);
+      setFailed(true);
+    }
+    setBusy(false);
+  }
+
+  const save = (ref, next) => setDoc(ref, next, { merge: true }).then(() => onChange(id, { ...sub, ...next }));
+  const activate = () => run('تأكيد استلام المبلغ وتفعيل الاشتراك لمدة شهر؟', (ref) =>
+    save(ref, { status: 'active', method: sub?.method || 'center', paidUntil: Timestamp.fromDate(oneMonthAfter()) }));
+  const reject = () => run('رفض طلب الدفع؟', (ref) => save(ref, { status: 'rejected' }));
+  const cancel = () => run('إلغاء الاشتراك؟', (ref) => deleteDoc(ref).then(() => onChange(id, null)));
+
+  return (
+    <div className={`sub is-${status}`}>
+      <p>
+        <b>{statuses[status]}</b>
+        {status === 'active' && <span>حتى {formatDate(sub.paidUntil)}</span>}
+        {status === 'pending' && <span>{METHODS[sub.method]?.name} {sub.sender && <bdi dir="ltr">{sub.sender}</bdi>}</span>}
+      </p>
+      <div>
+        {status === 'active'
+          ? <button type="button" className="is-no" onClick={cancel} disabled={busy}>إلغاء الاشتراك</button>
+          : <button type="button" className="is-yes" onClick={activate} disabled={busy}>{status === 'pending' ? 'تأكيد الدفع' : 'دفع في المقر (تفعيل)'}</button>}
+        {status === 'pending' && <button type="button" className="is-no" onClick={reject} disabled={busy}>رفض</button>}
+      </div>
+      {failed && <p className="login-error" role="alert">لم يتم الحفظ. حاول مرة أخرى.</p>}
+    </div>
+  );
+}
 
 // same text for أ/إ/آ/ا, ى/ي, ة/ه, Arabic or English digits, and capital or small letters
 const normalize = (v = '') =>
@@ -57,6 +103,8 @@ export default function Students() {
   const [query, setQuery] = useState('');
   const [level, setLevel] = useState('');
   const [subject, setSubject] = useState('');
+  const [subs, setSubs] = useState(null);
+  const [status, setStatus] = useState('');
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -67,15 +115,25 @@ export default function Students() {
         console.error(e);
         setError(`تعذّر تحميل الطلاب (${e.code || e.message})`);
       });
+    getDocs(collection(db, 'subscriptions'))
+      .then((snap) => setSubs(Object.fromEntries(snap.docs.map((d) => [d.id, d.data()]))))
+      .catch((e) => {
+        console.error(e);
+        setError(`تعذّر تحميل الاشتراكات (${e.code || e.message})`);
+      });
   }, [isAdmin]);
 
   if (loading) return <p className="students">جارٍ التحميل…</p>;
   if (!isAdmin) return <Navigate to="/home" replace />;
 
+  const statusFor = (s) => statusOf(subs?.[s.id]);
+  const waiting = subs ? (list || []).filter((s) => statusFor(s) === 'pending').length : 0;
   const shown = search(
-    (list || []).filter((s) => (!level || s.level === level) && (!subject || s.subject === subject)),
+    (list || []).filter((s) => (!level || s.level === level) && (!subject || s.subject === subject)
+      && (!status || statusFor(s) === status)),
     query
   );
+  const change = (id, next) => setSubs((all) => ({ ...all, [id]: next }));
 
   const filter = (label, value, set, items) => (
     <select aria-label={label} value={value} onChange={(e) => set(e.target.value)}>
@@ -91,7 +149,16 @@ export default function Students() {
         <input type="search" aria-label="بحث" placeholder="ابحث بالاسم أو الكود" value={query} onChange={(e) => setQuery(e.target.value)} />
         {filter('كل الصفوف', level, setLevel, levels)}
         {filter('كل المواد', subject, setSubject, subjects)}
+        <select aria-label="حالة الاشتراك" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">كل الاشتراكات</option>
+          {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
       </div>
+      {waiting > 0 && (
+        <button type="button" className="waiting" onClick={() => setStatus(status === 'pending' ? '' : 'pending')}>
+          {status === 'pending' ? 'عرض كل الطلاب' : `⏳ طلبات دفع في انتظارك: ${waiting}`}
+        </button>
+      )}
       {error && <p className="login-error" role="alert">{error}</p>}
       {!list && !error && <p>جارٍ التحميل…</p>}
       {list && shown.length === 0 && <p>{list.length ? 'لا توجد نتائج لهذا البحث.' : 'لم يسجل أي طالب بعد.'}</p>}
@@ -115,6 +182,7 @@ export default function Students() {
                 </div>
               ))}
             </dl>
+            {subs && <Subscription id={s.id} name={s.name} sub={subs[s.id]} onChange={change} />}
           </li>
         ))}
       </ul>

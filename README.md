@@ -24,6 +24,9 @@ Framework: Vite · Build: `npm run build` · Output: `dist`
 1. Authentication → Get started → Sign-in method → Google → Enable → pick a support email → Save.
 2. Authentication → Settings → Authorized domains → add `localhost` (for testing) and your Vercel domain.
 
+## Payments
+The price and numbers are in `src/subscription.js`. Students send a request from the journey page; the teacher confirms it in `/students`. Publish `firestore.rules` again after this update.
+
 ## Profiles (needed once, or saving will fail)
 3. Firestore Database → Create database → production mode.
 4. Firestore Database → Rules → paste the contents of `firestore.rules` → Publish.

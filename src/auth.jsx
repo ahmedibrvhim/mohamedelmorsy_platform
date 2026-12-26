@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
-import { doc, getDoc, setDoc, writeBatch } from 'firebase/firestore/lite';
+import { doc, getDoc, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore/lite';
 import { auth, db, googleProvider } from './firebase.js';
 import { levels, subjects } from './levels.js';
 import { ADMIN_EMAILS } from './admin.js';
@@ -8,6 +8,8 @@ import { governorates, isFullName, isPhone } from './profile.js';
 
 const AuthContext = createContext(null);
 const empty = { uid: null, data: null, error: '', phoneTaken: false };
+const noSub = { uid: null, data: null, error: false };
+const subRef = (uid) => doc(db, 'subscriptions', uid);
 
 // phones/{number} says which account owns a mobile number, so two accounts can never hold the same one.
 const phoneRef = (phone) => doc(db, 'phones', phone);
@@ -33,7 +35,28 @@ export function AuthProvider({ children }) {
   const [dismissed, setDismissed] = useState(false);
   const [welcome, setWelcome] = useState(false); // set only by a fresh sign-in
   const [isNew, setIsNew] = useState(false);
+  const [sub, setSub] = useState(noSub); // the subscription of one user
   const uid = account?.uid;
+
+  // reads subscriptions/{uid} again; false if it could not be read
+  async function refreshSubscription() {
+    if (!uid) return false;
+    try {
+      const snap = await getDoc(subRef(uid));
+      if (auth.currentUser?.uid === uid) setSub({ uid, data: snap.data() || null, error: false });
+      return true;
+    } catch (e) {
+      console.error(e);
+      // keep what is already known about this user
+      if (auth.currentUser?.uid === uid) setSub((s) => (s.uid === uid ? s : { uid, data: null, error: true }));
+      return false;
+    }
+  }
+
+  async function requestSubscription(method, sender) {
+    await setDoc(subRef(uid), { status: 'pending', method, sender, requestedAt: serverTimestamp() });
+    setSub({ uid, data: { status: 'pending', method, sender }, error: false });
+  }
 
   useEffect(() => onAuthStateChanged(auth, setAccount), []);
 
@@ -41,7 +64,9 @@ export function AuthProvider({ children }) {
     setRecord(empty);
     setEditing(false);
     setDismissed(false);
+    setSub(noSub);
     if (!uid) return;
+    refreshSubscription();
     let current = true;
     getDoc(doc(db, 'users', uid))
       .then(async (snap) => {
@@ -56,7 +81,7 @@ export function AuthProvider({ children }) {
     return () => { current = false; };
   }, [uid]);
 
-  const loading = account === undefined || Boolean(uid && record.uid !== uid);
+  const loading = account === undefined || Boolean(uid && (record.uid !== uid || sub.uid !== uid));
   const signedIn = Boolean(account);
   const profile = !loading && signedIn ? record.data : null;
 
@@ -103,6 +128,10 @@ export function AuthProvider({ children }) {
     signedIn,
     profile,
     isAdmin,
+    subscription: sub.uid === uid ? sub.data : null,
+    subscriptionError: sub.error,
+    refreshSubscription,
+    requestSubscription,
     profileError: record.error,
     phoneTaken: record.phoneTaken,
     mustFill,
