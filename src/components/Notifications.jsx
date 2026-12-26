@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { arrayUnion, doc, getDoc, setDoc } from 'firebase/firestore/lite';
 import { auth, db } from '../firebase.js';
 import Icon from './Icon.jsx';
@@ -18,7 +18,7 @@ const writeLocal = (uid, ids) => {
 
 export default function Notifications() {
   const { loading, signedIn } = useAuth();
-  const { pathname, key } = useLocation();
+  const { key } = useLocation();
   const [open, setOpen] = useState(false);
   const uid = signedIn ? auth.currentUser?.uid : null;
   const [record, setRecord] = useState(null); // { uid, ids } of one account
@@ -96,15 +96,12 @@ export default function Notifications() {
             <p className="notif-empty">لا توجد إشعارات</p>
           ) : (
             <ul>
-              {items.map(({ id, icon, title, text, action }) => (
+              {items.map(({ id, icon, title, text }) => (
                 <li key={id}>
                   <span className="notif-icon" aria-hidden="true">{icon}</span>
                   <div>
                     <strong>{title}</strong>
                     <p>{text}</p>
-                    {action && action.to !== pathname && (
-                      <Link to={action.to} className="login-btn" onClick={close}>{action.label}</Link>
-                    )}
                   </div>
                 </li>
               ))}

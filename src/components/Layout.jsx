@@ -45,7 +45,7 @@ export default function Layout() {
   return (
     <div className={notice ? 'app needs-login' : 'app'}>
       <Navbar ref={menuRef} open={open} onMenu={() => setOpen(true)} />
-      {notice && <LoginNotice onDone={hideNotice} onLoginPage={pathname === '/login'} />}
+      {notice && <LoginNotice />}
       <Sidebar open={open} onClose={close} />
       <main className="page">
         <Outlet />
