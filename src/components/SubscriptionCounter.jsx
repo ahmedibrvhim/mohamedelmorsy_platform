@@ -1,9 +1,8 @@
 import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { colorOf, daysLeft } from '../subscription.js';
 
-// The student's days left, in a colored circle. Pressing it opens the journey (or payment) page.
+// The student's days left, in a colored circle. For display only.
 export default function SubscriptionCounter() {
   const { loading, signedIn, isAdmin, subscription, subscriptionError, refreshSubscription } = useAuth();
   const show = !loading && signedIn && !isAdmin;
@@ -23,9 +22,9 @@ export default function SubscriptionCounter() {
   const label = days ? `باقي ${number} يوم في اشتراكك` : 'لا يوجد اشتراك فعّال';
 
   return (
-    <Link to="/journey" className={`counter is-${colorOf(subscription)}`} style={{ '--left': Math.min(days / 31, 1) || 1 }} aria-label={label} title={label}>
+    <div role="img" className={`counter is-${colorOf(subscription)}`} style={{ '--left': Math.min(days / 31, 1) || 1 }} aria-label={label} title={label}>
       <b>{number}</b>
       <small>يوم</small>
-    </Link>
+    </div>
   );
 }

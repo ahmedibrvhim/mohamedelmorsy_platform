@@ -5,7 +5,7 @@ import { db } from '../firebase.js';
 import { useAuth } from '../auth.jsx';
 import { levels, subjects } from '../levels.js';
 import Icon from '../components/Icon.jsx';
-import { METHODS, colorOf, formatDate, oneMonthAfter, statusOf } from '../subscription.js';
+import { METHODS, formatDate, oneMonthAfter, statusOf } from '../subscription.js';
 
 const statuses = { pending: 'في انتظار التأكيد', active: 'مشترك', expired: 'انتهى الاشتراك', rejected: 'مرفوض', none: 'لم يدفع' };
 
@@ -180,7 +180,7 @@ export default function Students() {
       {list && shown.length === 0 && <p>{list.length ? 'لا توجد نتائج لهذا البحث.' : 'لم يسجل أي طالب بعد.'}</p>}
       <ul>
         {shown.map((s) => (
-          <li key={s.id} className={`student sub-${colorOf(subs?.[s.id])}`}>
+          <li key={s.id} className="student">
             <header>
               <span className="avatar">{s.photo ? <img src={s.photo} alt="" /> : <Icon name="user" />}</span>
               <div><FullName>{s.name}</FullName></div>
