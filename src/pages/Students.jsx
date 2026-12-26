@@ -121,6 +121,14 @@ export default function Students() {
   const [subject, setSubject] = useState('');
   const [subs, setSubs] = useState(null);
   const [status, setStatus] = useState('');
+  const waiting = (list || []).filter((s) => statusOf(subs?.[s.id]) === 'pending').length;
+  const hadRequests = useRef(false);
+
+  // after the last request is answered, show all the students again
+  useEffect(() => {
+    if (hadRequests.current && waiting === 0 && status === 'pending') setStatus('');
+    hadRequests.current = waiting > 0;
+  }, [waiting]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -143,7 +151,6 @@ export default function Students() {
   if (!isAdmin) return <Navigate to="/home" replace />;
 
   const statusFor = (s) => statusOf(subs?.[s.id]);
-  const waiting = subs ? (list || []).filter((s) => statusFor(s) === 'pending').length : 0;
   const shown = search(
     (list || []).filter((s) => (!level || s.level === level) && (!subject || s.subject === subject)
       && (!status || statusFor(s) === status)),

@@ -17,12 +17,11 @@ export default function Sidebar({ open, onClose }) {
 
   // a student's card is shown on the home page only; the teacher and guests always have theirs
   const { pathname } = useLocation();
-  const showCard = !signedIn || isAdmin || /^\/home\/?$/.test(pathname);
-  const closeButton = (
-    <button ref={closeRef} type="button" className="icon-btn" onClick={onClose} aria-label="إغلاق القائمة">
-      <Icon name="close" />
-    </button>
-  );
+  const wanted = !signedIn || isAdmin || /^\/home\/?$/.test(pathname);
+  // decided while the sidebar is open and kept while it slides away, so nothing changes in front of the eyes
+  const shown = useRef(wanted);
+  if (open) shown.current = wanted;
+  const showCard = shown.current;
 
   useEffect(() => {
     if (!open) return;
@@ -41,9 +40,16 @@ export default function Sidebar({ open, onClose }) {
     <div className={open ? 'drawer is-open' : 'drawer'}>
       <div className="backdrop" onClick={onClose} aria-hidden="true" />
       <aside id="sidebar" className="sidebar" role="dialog" aria-modal="true" aria-label="القائمة الجانبية">
-        {showCard ? (
+        <div className="sidebar-banner">
+          <button ref={closeRef} type="button" className="icon-btn" onClick={onClose} aria-label="إغلاق القائمة">
+            <Icon name="close" />
+          </button>
+          <p>منصة المُرسي</p>
+          <span aria-hidden="true">🧭</span>
+        </div>
+
+        {showCard && (
           <div className={`user-card${card}`}>
-            {closeButton}
             <Avatar />
             <p className="user-name">{loading ? '…' : name}</p>
             {isAdmin ? (
@@ -66,8 +72,6 @@ export default function Sidebar({ open, onClose }) {
               <Link to="/login" className="login-btn" onClick={onClose}>تسجيل الدخول</Link>
             )}
           </div>
-        ) : (
-          <div className="sidebar-close">{closeButton}</div>
         )}
 
         <nav className="sidebar-links" aria-label="القائمة الجانبية">
