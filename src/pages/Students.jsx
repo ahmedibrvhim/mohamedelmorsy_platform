@@ -12,18 +12,24 @@ const statuses = { pending: 'في انتظار التأكيد', active: 'مشت�
 // The student's subscription, with the teacher's buttons to confirm, refuse or cancel it.
 function Subscription({ id, name, sub, onChange }) {
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState('');
+  // the action waiting for "yes"; asked inside the card, because some phones block the browser's pop-up box
+  const [asked, setAsked] = useState(null);
   const status = statusOf(sub);
 
-  async function run(question, write) {
-    if (!window.confirm(`${question}\n${name}`)) return;
+  const run = (question, write) => {
+    setFailed('');
+    setAsked({ question, write });
+  };
+
+  async function yes() {
     setBusy(true);
-    setFailed(false);
     try {
-      await write(doc(db, 'subscriptions', id));
+      await asked.write(doc(db, 'subscriptions', id));
+      setAsked(null);
     } catch (e) {
       console.error(e);
-      setFailed(true);
+      setFailed(e.code || e.message);
     }
     setBusy(false);
   }
@@ -41,13 +47,23 @@ function Subscription({ id, name, sub, onChange }) {
         {status === 'active' && <span>حتى {formatDate(sub.paidUntil)}</span>}
         {status === 'pending' && <span>{METHODS[sub.method]?.name} {sub.sender && <bdi dir="ltr">{sub.sender}</bdi>}</span>}
       </p>
-      <div>
-        {status === 'active'
-          ? <button type="button" className="is-no" onClick={cancel} disabled={busy}>إلغاء الاشتراك</button>
-          : <button type="button" className="is-yes" onClick={activate} disabled={busy}>{status === 'pending' ? 'تأكيد الدفع' : 'دفع في المقر (تفعيل)'}</button>}
-        {status === 'pending' && <button type="button" className="is-no" onClick={reject} disabled={busy}>رفض</button>}
-      </div>
-      {failed && <p className="login-error" role="alert">لم يتم الحفظ. حاول مرة أخرى.</p>}
+      {asked ? (
+        <>
+          <p role="alert"><b>{asked.question}</b><span>{name}</span></p>
+          <div>
+            <button type="button" className="is-yes" onClick={yes} disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'نعم، متأكد'}</button>
+            <button type="button" onClick={() => setAsked(null)} disabled={busy}>رجوع</button>
+          </div>
+        </>
+      ) : (
+        <div>
+          {status === 'active'
+            ? <button type="button" className="is-no" onClick={cancel}>إلغاء الاشتراك</button>
+            : <button type="button" className="is-yes" onClick={activate}>{status === 'pending' ? 'تأكيد الدفع' : 'دفع في المقر (تفعيل)'}</button>}
+          {status === 'pending' && <button type="button" className="is-no" onClick={reject}>رفض</button>}
+        </div>
+      )}
+      {failed && <p className="login-error" role="alert">لم يتم الحفظ ({failed}). حاول مرة أخرى.</p>}
     </div>
   );
 }
