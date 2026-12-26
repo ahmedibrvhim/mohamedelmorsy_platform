@@ -56,6 +56,7 @@ export function AuthProvider({ children }) {
   async function requestSubscription(method, sender) {
     await setDoc(subRef(uid), { status: 'pending', method, sender, requestedAt: serverTimestamp() });
     setSub({ uid, data: { status: 'pending', method, sender }, error: false });
+    await refreshSubscription(); // brings the request's time, which the notification needs
   }
 
   useEffect(() => onAuthStateChanged(auth, setAccount), []);

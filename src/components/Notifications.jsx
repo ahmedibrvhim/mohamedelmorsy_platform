@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
-import { arrayUnion, doc, getDoc, setDoc } from 'firebase/firestore/lite';
+import { Link, useLocation } from 'react-router-dom';
+import { collection, doc, getDoc, getDocs, query, setDoc, where } from 'firebase/firestore/lite';
 import { auth, db } from '../firebase.js';
 import Icon from './Icon.jsx';
 import { useAuth } from '../auth.jsx';
@@ -17,7 +17,7 @@ const writeLocal = (uid, ids) => {
 };
 
 export default function Notifications() {
-  const { loading, signedIn } = useAuth();
+  const { loading, signedIn, isAdmin, subscription, subscriptionError, refreshSubscription } = useAuth();
   const { key } = useLocation();
   const [open, setOpen] = useState(false);
   const uid = signedIn ? auth.currentUser?.uid : null;
@@ -25,10 +25,33 @@ export default function Notifications() {
   const box = useRef(null);
   const bell = useRef(null);
   const close = useCallback(() => setOpen(false), []);
+  const [requests, setRequests] = useState([]); // waiting payments, for the teacher
+  const [returns, setReturns] = useState(0); // counts the times the user came back to the site
+
+  useEffect(() => {
+    const back = () => !document.hidden && setReturns((n) => n + 1);
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, []);
+
+  // look for news on every page change, on returning to the site and on opening the list
+  useEffect(() => {
+    if (loading || !signedIn) return setRequests([]);
+    if (!isAdmin) return void refreshSubscription();
+    let current = true;
+    getDocs(query(collection(db, 'subscriptions'), where('status', '==', 'pending')))
+      .then((snap) => Promise.all(snap.docs.map(async (d) => {
+        const student = await getDoc(doc(db, 'users', d.id));
+        return { uid: d.id, name: student.data()?.name || 'طالب', ...d.data() };
+      })))
+      .then((list) => current && setRequests(list.sort((a, b) => b.requestedAt?.toMillis() - a.requestedAt?.toMillis())))
+      .catch(console.error);
+    return () => { current = false; };
+  }, [loading, signedIn, isAdmin, key, returns, open]);
 
   // until this account's list arrives, show no number rather than a wrong one
   const seen = !loading && record && record.uid === uid ? record.ids : null;
-  const items = loading ? [] : notificationsFor({ signedIn });
+  const items = loading ? [] : notificationsFor({ signedIn, isAdmin, requests, subscription: subscriptionError ? null : subscription });
   const unread = seen ? items.filter((n) => !seen.includes(n.id)).length : 0;
 
   useEffect(() => {
@@ -49,10 +72,10 @@ export default function Notifications() {
   useEffect(() => {
     if (!open || !unread) return;
     const fresh = items.map((n) => n.id).filter((id) => !seen.includes(id));
-    const ids = [...seen, ...fresh];
+    const ids = [...seen, ...fresh].slice(-300); // the database accepts 500 at most
     setRecord({ uid, ids });
     writeLocal(uid, ids);
-    if (uid) setDoc(doc(db, 'reads', uid), { ids: arrayUnion(...fresh) }, { merge: true }).catch(console.error);
+    if (uid) setDoc(doc(db, 'reads', uid), { ids }).catch(console.error);
   }, [open, unread]);
 
   useEffect(close, [key, close]);
@@ -96,12 +119,13 @@ export default function Notifications() {
             <p className="notif-empty">لا توجد إشعارات</p>
           ) : (
             <ul>
-              {items.map(({ id, icon, title, text }) => (
+              {items.map(({ id, icon, title, text, to, action }) => (
                 <li key={id}>
                   <span className="notif-icon" aria-hidden="true">{icon}</span>
                   <div>
                     <strong>{title}</strong>
                     <p>{text}</p>
+                    {to && <Link to={to} className="text-btn" onClick={close}>{action}</Link>}
                   </div>
                 </li>
               ))}
