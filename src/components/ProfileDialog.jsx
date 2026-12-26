@@ -63,7 +63,7 @@ export default function ProfileDialog() {
       if (phone && !isPhone(phone)) return setError('اكتب رقم موبايل صحيح من 11 رقمًا.');
     } else {
       if (!isFullName(name)) return setError('اكتب اسمك رباعي (4 كلمات) بالعربي أو بالإنجليزي.');
-      if (!isPhone(phone)) return setError('اكتب رقم موبايل صحيح من 11 رقمًا، مثل 01012345678.');
+      if (!isPhone(phone)) return setError('اكتب رقم موبايل صحيح من 11 رقمًا.');
       if (!form.level || !form.subject) return setError('اختر الصف والمادة.');
       if (!form.governorate) return setError('اختر المحافظة.');
       if (city.length < 2) return setError('اكتب اسم المدينة.');
@@ -150,8 +150,8 @@ export default function ProfileDialog() {
           </>
         )}
         <label className="field">
-          {isAdmin ? 'رقم الموبايل' : 'رقم الموبايل (هو الكود بتاعك)'}
-          <input type="tel" inputMode="numeric" dir="ltr" value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: cleanPhone(e.target.value) }))} autoComplete="tel" placeholder="01012345678" required={!isAdmin} />
+          رقم الموبايل
+          <input type="tel" inputMode="numeric" dir="ltr" value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: cleanPhone(e.target.value) }))} autoComplete="tel" required={!isAdmin} />
         </label>
 
         {error && <p className="login-error" role="alert">{error}</p>}
