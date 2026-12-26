@@ -795,11 +795,6 @@ html, body { overscroll-behavior-y: none; }
   .nav-end .icon-btn, .navbar > .icon-btn { width: 42px; height: 42px; }
   .brand { font-size: 1.05rem; }
 }
-/* very narrow phones: the theme button moves into the menu */
-@media (max-width: 374px) {
-  .nav-end .theme-toggle { display: none; }
-  .sidebar-theme { display: flex; }
-}
 /* big screens and touch boards */
 @media (min-width: 1600px) and (min-height: 800px) {
   :root { --nav-height: 84px; }
@@ -812,4 +807,16 @@ html, body { overscroll-behavior-y: none; }
   .nav-end { gap: 12px; }
   .journey-nav, .navbar .login-btn { min-height: 56px; padding-inline: 26px; font-size: 1.15rem; }
   .notif-panel { width: 460px; font-size: 1.15rem; }
+}
+
+/* ── No journey button in the navbar on phones: the home page has the big one ── */
+@media (max-width: 720px) { .nav-end .journey-nav { display: none; } }
+
+/* ── Emojis sit to the left of the Arabic text ── */
+.journey-hero > [aria-hidden], .journey-nav > [aria-hidden], .notice > [aria-hidden], .notif-icon { order: 1; }
+.journey-hero .soon, .notice .login-btn { order: 2; }
+.notif-panel li > div { flex: 1; }
+@media (max-width: 639px) {
+  .why-icon { order: 1; }
+  .why-card > div { flex: 1; }
 }
