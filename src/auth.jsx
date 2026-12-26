@@ -44,11 +44,11 @@ export function AuthProvider({ children }) {
   const isAdmin = Boolean(account?.emailVerified && ADMIN_EMAILS.includes(account.email));
   const complete = isAdmin
     ? Boolean(profile?.name)
-    : Boolean(profile) && isFullName(profile.name) && isPhone(profile.phone) && profile.code === profile.phone
+    : Boolean(profile?.photo) && isFullName(profile.name) && isPhone(profile.phone) && profile.code === profile.phone
       && governorates.includes(profile.governorate) && Boolean(profile.city)
       && levels.includes(profile.level) && subjects.includes(profile.subject);
-  // the teacher cannot skip the window until he writes his name (unless loading failed)
-  const mustName = isAdmin && !loading && !profile?.name && !record.error;
+  // the window cannot be skipped until every detail is filled in (unless loading failed)
+  const mustFill = signedIn && !loading && !complete && !record.error;
 
   // merge: an empty picture never erases a saved one
   async function saveProfile({ photo, ...fields }) {
@@ -67,7 +67,7 @@ export function AuthProvider({ children }) {
     profile,
     isAdmin,
     profileError: record.error,
-    mustName,
+    mustFill,
     name: profile?.name || (isAdmin ? 'المعلم' : signedIn ? 'طالب جديد' : 'زائر'),
     photo: profile?.photo || null,
     profileOpen: signedIn && !loading && (editing || (!complete && !dismissed)),

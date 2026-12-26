@@ -37,11 +37,9 @@ export default function Sidebar({ open, onClose }) {
             <p className="admin-badge">المعلم - مدير المنصة</p>
           ) : profile ? (
             <dl className="user-details">
-              <div><dt>الكود</dt><dd dir="ltr">{profile.code || 'لم يحدد'}</dd></div>
               <div><dt>المرحلة</dt><dd>{profile.level}</dd></div>
               <div><dt>المادة</dt><dd>{profile.subject || 'لم تحدد'}</dd></div>
-              <div><dt>المحافظة</dt><dd>{profile.governorate || 'لم تحدد'}</dd></div>
-              <div><dt>المدينة</dt><dd>{profile.city || 'لم تحدد'}</dd></div>
+              <div><dt>الموبايل</dt><dd dir="ltr">{profile.phone}</dd></div>
             </dl>
           ) : (
             <p className="user-status">{signedIn ? 'أكمل بياناتك' : 'سجّل الدخول لإنشاء ملفك'}</p>

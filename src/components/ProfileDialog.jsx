@@ -18,7 +18,7 @@ async function loadImage(file) {
 }
 
 export default function ProfileDialog() {
-  const { isAdmin, mustName, profile, profileError, saveProfile, closeProfile, logout } = useAuth();
+  const { isAdmin, mustFill, profile, profileError, saveProfile, closeProfile, logout } = useAuth();
   const ref = useRef(null);
   const [form, setForm] = useState(() => {
     const saved = { name: '', level: '', subject: '', phone: '', governorate: '', city: '', photo: '', ...profile };
@@ -31,6 +31,30 @@ export default function ProfileDialog() {
 
   useEffect(() => {
     if (!ref.current.open) ref.current.showModal();
+  }, []);
+
+  // A phone keyboard covers the page without resizing it, so keep the window inside the part still visible.
+  useEffect(() => {
+    const view = window.visualViewport;
+    const dialog = ref.current;
+    if (!view) return;
+    const fit = () => {
+      dialog.style.setProperty('--view-top', `${view.offsetTop}px`);
+      dialog.style.setProperty('--view-height', `${view.height}px`);
+    };
+    // when the keyboard opens or closes, bring the field being typed in to the middle
+    const resize = () => {
+      fit();
+      const field = document.activeElement;
+      if (dialog.contains(field) && field.matches('input, select')) field.scrollIntoView({ block: 'center' });
+    };
+    fit();
+    view.addEventListener('resize', resize);
+    view.addEventListener('scroll', fit);
+    return () => {
+      view.removeEventListener('resize', resize);
+      view.removeEventListener('scroll', fit);
+    };
   }, []);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -62,6 +86,7 @@ export default function ProfileDialog() {
       if (name.length < 2) return setError('اكتب اسمك.');
       if (phone && !isPhone(phone)) return setError('اكتب رقم موبايل صحيح من 11 رقمًا.');
     } else {
+      if (!form.photo) return setError('أضف صورتك.');
       if (!isFullName(name)) return setError('اكتب اسمك رباعي (4 كلمات) بالعربي أو بالإنجليزي.');
       if (!isPhone(phone)) return setError('اكتب رقم موبايل صحيح من 11 رقمًا.');
       if (!form.level || !form.subject) return setError('اختر الصف والمادة.');
@@ -85,9 +110,9 @@ export default function ProfileDialog() {
     <dialog
       ref={ref}
       className="profile-dialog"
-      onCancel={(e) => mustName && e.preventDefault()}
+      onCancel={(e) => mustFill && e.preventDefault()}
       // some browsers close on a second Escape anyway, so open it again
-      onClose={() => (mustName ? ref.current.showModal() : closeProfile())}
+      onClose={() => (mustFill ? ref.current.showModal() : closeProfile())}
       aria-labelledby="profile-title"
     >
       <form onSubmit={submit}>
@@ -157,10 +182,10 @@ export default function ProfileDialog() {
         {error && <p className="login-error" role="alert">{error}</p>}
 
         <button type="submit" className="btn" disabled={busy || Boolean(picked)}>{busy ? 'جارٍ الحفظ…' : 'حفظ البيانات'}</button>
-        {mustName ? (
+        {mustFill ? (
           <button type="button" className="text-btn" onClick={logout}>تسجيل الخروج</button>
         ) : (
-          <button type="button" className="text-btn" onClick={closeProfile}>لاحقًا</button>
+          <button type="button" className="text-btn" onClick={closeProfile}>إغلاق</button>
         )}
       </form>
     </dialog>

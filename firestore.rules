@@ -8,7 +8,7 @@ service cloud.firestore {
       }
       // a student: four-word name, 11-digit mobile that is also the code, governorate and city
       function validStudent(data) {
-        return data.keys().hasAll(['name', 'level', 'subject', 'phone', 'code', 'governorate', 'city'])
+        return data.keys().hasAll(['name', 'level', 'subject', 'phone', 'code', 'governorate', 'city', 'photo'])
           && data.name.matches('^[^ ]+( [^ ]+){3}$')
           && data.phone.matches('^01[0125][0-9]{8}$')
           && data.code == data.phone

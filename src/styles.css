@@ -820,3 +820,20 @@ html, body { overscroll-behavior-y: none; }
   .why-icon { order: 1; }
   .why-card > div { flex: 1; }
 }
+
+/* ── Profile window with a phone keyboard ── */
+/* the page behind stays still, and scrolling inside the window never moves it */
+html:has(.profile-dialog[open]) { overflow: hidden; }
+.profile-dialog {
+  position: fixed;
+  top: var(--view-top, 0px);
+  bottom: calc(100% - var(--view-top, 0px) - var(--view-height, 100%));
+  height: fit-content;
+  max-height: calc(var(--view-height, 100dvh) - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* phones: the window fills the visible screen, so nothing hides behind the keyboard */
+@media (max-width: 600px), (max-height: 520px) and (pointer: coarse) {
+  .profile-dialog { inset-inline: 0; bottom: auto; width: 100%; max-width: 100%; height: var(--view-height, 100dvh); max-height: none; margin: 0; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); border: 0; border-radius: 0; }
+}
