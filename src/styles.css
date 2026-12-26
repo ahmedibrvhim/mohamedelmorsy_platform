@@ -950,3 +950,13 @@ html, body { height: 100%; overflow: hidden; }
 .sidebar-banner p { flex: 1; font: 700 1.35rem/1.8 'El Messiri', 'Cairo', sans-serif; text-align: center; white-space: nowrap; }
 .sidebar-banner .icon-btn { width: 36px; height: 36px; border-radius: 12px; border-color: rgba(255, 255, 255, 0.4); background: rgba(255, 255, 255, 0.15); color: #fff; }
 .sidebar-banner span { display: grid; place-items: center; width: 36px; font-size: 1.6rem; }
+
+/* ── A short student card: picture beside the name, details as small tags ── */
+.user-card:not(.is-admin) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 12px; }
+.user-card:not(.is-admin) > * { grid-column: 1 / -1; min-width: 0; margin: 0; }
+.user-card:not(.is-admin) > .avatar { grid-column: 1; width: 52px; height: 52px; }
+.user-card:not(.is-admin) > .user-name { grid-column: 2; font-size: 1rem; line-height: 1.6; text-align: start; }
+.user-card:not(.is-admin) .user-details { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; border: 0; padding: 0; }
+.user-card:not(.is-admin) .user-details div { display: block; margin: 0; padding: 2px 10px; border: 0; border-radius: 999px; background: rgba(var(--glow), 0.16); font-size: 0.8rem; }
+.user-card:not(.is-admin) .user-details dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.user-card:not(.is-admin) .login-btn { min-height: 38px; padding-block: 4px; font-size: 0.9rem; }
