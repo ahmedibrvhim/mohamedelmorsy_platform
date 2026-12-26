@@ -1,32 +1,58 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { arrayUnion, doc, getDoc, setDoc } from 'firebase/firestore/lite';
+import { auth, db } from '../firebase.js';
 import Icon from './Icon.jsx';
 import { useAuth } from '../auth.jsx';
 import { notificationsFor } from '../notifications.js';
 
-const KEY = 'seen-notifications';
-const readSeen = () => {
-  try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; }
+// What was read belongs to the account: it is saved in reads/{uid}, so it follows the user to any device.
+// This browser keeps a copy too, for guests and for when the database cannot be reached.
+const localKey = (uid) => (uid ? `seen-notifications:${uid}` : 'seen-notifications');
+const readLocal = (uid) => {
+  try { return JSON.parse(localStorage.getItem(localKey(uid))) || []; } catch { return []; }
+};
+const writeLocal = (uid, ids) => {
+  try { localStorage.setItem(localKey(uid), JSON.stringify(ids)); } catch { /* storage blocked: lasts until reload */ }
 };
 
 export default function Notifications() {
   const { loading, signedIn } = useAuth();
   const { pathname, key } = useLocation();
   const [open, setOpen] = useState(false);
-  const [seen, setSeen] = useState(readSeen);
+  const uid = signedIn ? auth.currentUser?.uid : null;
+  const [record, setRecord] = useState(null); // { uid, ids } of one account
   const box = useRef(null);
   const bell = useRef(null);
   const close = useCallback(() => setOpen(false), []);
 
+  // until this account's list arrives, show no number rather than a wrong one
+  const seen = !loading && record && record.uid === uid ? record.ids : null;
   const items = loading ? [] : notificationsFor({ signedIn });
-  const unread = items.filter((n) => !seen.includes(n.id)).length;
+  const unread = seen ? items.filter((n) => !seen.includes(n.id)).length : 0;
+
+  useEffect(() => {
+    if (loading) return;
+    const local = readLocal(uid);
+    if (!uid) return setRecord({ uid, ids: local });
+    let current = true;
+    getDoc(doc(db, 'reads', uid))
+      .then((snap) => current && setRecord({ uid, ids: [...new Set([...local, ...(snap.data()?.ids || [])])] }))
+      .catch((e) => {
+        console.error(e);
+        if (current) setRecord({ uid, ids: local });
+      });
+    return () => { current = false; };
+  }, [loading, uid]);
 
   // opening the list counts as reading it
   useEffect(() => {
     if (!open || !unread) return;
-    const next = [...new Set([...seen, ...items.map((n) => n.id)])];
-    setSeen(next);
-    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* storage blocked: lasts until reload */ }
+    const fresh = items.map((n) => n.id).filter((id) => !seen.includes(id));
+    const ids = [...seen, ...fresh];
+    setRecord({ uid, ids });
+    writeLocal(uid, ids);
+    if (uid) setDoc(doc(db, 'reads', uid), { ids: arrayUnion(...fresh) }, { merge: true }).catch(console.error);
   }, [open, unread]);
 
   useEffect(close, [key, close]);
