@@ -2,6 +2,7 @@ import { forwardRef } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import Avatar from './Avatar.jsx';
+import JourneyButton from './JourneyButton.jsx';
 import FullscreenButton from './FullscreenButton.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import { useAuth } from '../auth.jsx';
@@ -30,6 +31,8 @@ const Navbar = forwardRef(function Navbar({ open, onMenu }, menuRef) {
       <ThemeToggle />
       <FullscreenButton className="icon-btn nav-full" />
 
+      <JourneyButton inNavbar />
+
       {/* wide screens only: on phones the account lives in the sidebar */}
       {!loading && (
         <div className="account">
@@ -47,7 +50,7 @@ const Navbar = forwardRef(function Navbar({ open, onMenu }, menuRef) {
               <Icon name="logout" />
             </button>
           ) : (
-            <Link to="/login" className="login-btn">تسجيل الدخول</Link>
+            <Link to="/login" className="login-btn login-target">تسجيل الدخول</Link>
           )}
         </div>
       )}

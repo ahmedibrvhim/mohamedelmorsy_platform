@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth.jsx';
 import { stages, subjects, stageOf } from '../levels.js';
+import { governorates, cleanName, isFullName, cleanPhone, isPhone } from '../profile.js';
 import Icon from './Icon.jsx';
 import PhotoEditor from './PhotoEditor.jsx';
 
@@ -16,18 +17,11 @@ async function loadImage(file) {
   }
 }
 
-// Arabic digits become 0-9, letters become capitals
-const cleanCode = (v) => v.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s/g, '').toUpperCase();
-
-// Accept Arabic digits, spaces and +20
-const cleanPhone = (v) =>
-  v.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s-]/g, '').replace(/^(\+|00)20/, '0');
-
 export default function ProfileDialog() {
   const { isAdmin, mustName, profile, profileError, saveProfile, closeProfile, logout } = useAuth();
   const ref = useRef(null);
   const [form, setForm] = useState(() => {
-    const saved = { name: '', level: '', subject: '', phone: '', code: '', photo: '', ...profile };
+    const saved = { name: '', level: '', subject: '', phone: '', governorate: '', city: '', photo: '', ...profile };
     const stage = stageOf(saved.level);
     return { ...saved, stage: stage?.name || '', level: stage ? saved.level : '' };
   });
@@ -61,20 +55,28 @@ export default function ProfileDialog() {
 
   async function submit(e) {
     e.preventDefault();
-    const name = form.name.trim();
+    const name = cleanName(form.name);
     const phone = cleanPhone(form.phone);
-    if (name.length < 2) return setError('اكتب اسمك.');
-    if (!(isAdmin && !phone) && !/^01[0125]\d{8}$/.test(phone)) return setError('اكتب رقم موبايل صحيح من 11 رقمًا، مثل 01012345678.');
-    if (!isAdmin && (!form.level || !form.subject)) return setError('اختر الصف والمادة.');
-    const code = cleanCode(form.code);
-    if (!isAdmin && !/^[A-Z0-9]{3,12}$/.test(code)) return setError('اكتب الكود: من 3 إلى 12 رقمًا أو حرفًا إنجليزيًا.');
+    const city = form.city.trim();
+    if (isAdmin) {
+      if (name.length < 2) return setError('اكتب اسمك.');
+      if (phone && !isPhone(phone)) return setError('اكتب رقم موبايل صحيح من 11 رقمًا.');
+    } else {
+      if (!isFullName(name)) return setError('اكتب اسمك رباعي (4 كلمات) بالعربي أو بالإنجليزي.');
+      if (!isPhone(phone)) return setError('اكتب رقم موبايل صحيح من 11 رقمًا، مثل 01012345678.');
+      if (!form.level || !form.subject) return setError('اختر الصف والمادة.');
+      if (!form.governorate) return setError('اختر المحافظة.');
+      if (city.length < 2) return setError('اكتب اسم المدينة.');
+    }
     setBusy(true);
     setError('');
     try {
-      await saveProfile({ name, phone, ...(!isAdmin && { level: form.level, subject: form.subject, code }), photo: form.photo });
+      // the student's code is the mobile number itself
+      const student = { level: form.level, subject: form.subject, governorate: form.governorate, city, code: phone };
+      await saveProfile({ name, phone, ...(!isAdmin && student), photo: form.photo });
     } catch (err) {
       console.error(err);
-      setError(err.code === 'code-taken' ? 'هذا الكود مستخدم بالفعل. اختر كودًا آخر.' : 'لم يتم الحفظ. تأكد من الإنترنت وحاول مرة أخرى.');
+      setError('لم يتم الحفظ. تأكد من الإنترنت وحاول مرة أخرى.');
       setBusy(false);
     }
   }
@@ -108,15 +110,11 @@ export default function ProfileDialog() {
         )}
 
         <label className="field">
-          الاسم
-          <input value={form.name} onChange={set('name')} autoComplete="name" maxLength={40} required />
+          {isAdmin ? 'الاسم' : 'الاسم رباعي'}
+          <input value={form.name} onChange={set('name')} autoComplete="name" maxLength={60} placeholder={isAdmin ? undefined : 'بالعربي أو بالإنجليزي'} required />
         </label>
         {!isAdmin && (
           <>
-            <label className="field">
-              الكود
-              <input dir="ltr" value={form.code} onChange={set('code')} autoComplete="off" maxLength={12} required />
-            </label>
         <label className="field">
           المرحلة الدراسية
           <select value={form.stage} onChange={setStage} required>
@@ -138,11 +136,22 @@ export default function ProfileDialog() {
             {subjects.map((item) => <option key={item}>{item}</option>)}
           </select>
         </label>
+        <label className="field">
+          المحافظة
+          <select value={form.governorate} onChange={set('governorate')} required>
+            <option value="" disabled>اختر المحافظة</option>
+            {governorates.map((item) => <option key={item}>{item}</option>)}
+          </select>
+        </label>
+        <label className="field">
+          المدينة
+          <input value={form.city} onChange={set('city')} autoComplete="address-level2" maxLength={40} required />
+        </label>
           </>
         )}
         <label className="field">
-          رقم الموبايل
-          <input type="tel" dir="ltr" value={form.phone} onChange={set('phone')} autoComplete="tel" required={!isAdmin} />
+          {isAdmin ? 'رقم الموبايل' : 'رقم الموبايل (هو الكود بتاعك)'}
+          <input type="tel" inputMode="numeric" dir="ltr" value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: cleanPhone(e.target.value) }))} autoComplete="tel" placeholder="01012345678" required={!isAdmin} />
         </label>
 
         {error && <p className="login-error" role="alert">{error}</p>}

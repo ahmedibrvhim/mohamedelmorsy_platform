@@ -14,8 +14,9 @@ import './styles.css';
 // iPhone Safari ignores the viewport zoom limit, so block its pinch gesture too
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 
-// every time the site is opened or reloaded it starts at the intro page
-if (window.location.pathname !== '/') window.history.replaceState(null, '', '/');
+// every time the site is opened or reloaded it starts at the intro page,
+// except the journey address, which checks the sign-in itself
+if (!['/', '/journey', '/journey/'].includes(window.location.pathname)) window.history.replaceState(null, '', '/');
 
 // Draw the page only after its fonts arrive, so the text never changes shape in front of the visitor.
 const fonts = ['400 1em Cairo', '600 1em Cairo', '700 1em Cairo', '700 1em "El Messiri"', '700 1em Amiri'];

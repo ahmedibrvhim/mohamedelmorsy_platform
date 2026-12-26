@@ -2,14 +2,25 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{uid} {
-      allow read: if request.auth != null && (request.auth.uid == uid
-        || (request.auth.token.email in ['amedsaad030@gmail.com', 'elmorssy71@gmail.com'] && request.auth.token.email_verified == true));
+      function isTeacher() {
+        return request.auth.token.email in ['amedsaad030@gmail.com', 'elmorssy71@gmail.com']
+          && request.auth.token.email_verified == true;
+      }
+      // a student: four-word name, 11-digit mobile that is also the code, governorate and city
+      function validStudent(data) {
+        return data.keys().hasAll(['name', 'level', 'subject', 'phone', 'code', 'governorate', 'city'])
+          && data.name.matches('^[^ ]+( [^ ]+){3}$')
+          && data.phone.matches('^01[0125][0-9]{8}$')
+          && data.code == data.phone
+          && data.governorate is string && data.governorate.size() <= 30
+          && data.city is string && data.city.size() <= 40;
+      }
+      allow read: if request.auth != null && (request.auth.uid == uid || isTeacher());
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'level', 'subject', 'phone', 'photo', 'code'])
-        && request.resource.data.name.size() <= 40
+        && request.resource.data.keys().hasOnly(['name', 'level', 'subject', 'phone', 'photo', 'code', 'governorate', 'city'])
+        && request.resource.data.name.size() <= 60
         && request.resource.data.get('photo', '').size() < 200000
-        && (!('code' in request.resource.data)
-          || getAfter(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.uid == uid);
+        && (isTeacher() || validStudent(request.resource.data));
     }
     // visitor counter: anyone can see it, and it can only go up by one
     match /stats/visits {
@@ -18,15 +29,6 @@ service cloud.firestore {
         && request.resource.data.count == 1;
       allow update: if request.resource.data.keys().hasOnly(['count'])
         && request.resource.data.count == resource.data.count + 1;
-    }
-    // one document per taken code, so two users can never hold the same one
-    match /codes/{code} {
-      allow get: if request.auth != null;
-      allow create: if request.auth != null && code.matches('^[A-Z0-9]{3,12}$')
-        && request.resource.data.keys().hasOnly(['uid'])
-        && request.resource.data.uid == request.auth.uid
-        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.code == code;
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
   }
 }

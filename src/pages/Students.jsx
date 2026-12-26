@@ -13,10 +13,11 @@ const normalize = (v = '') =>
     .replace(/[\u064B-\u0652]/g, '')
     .replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 
-const fields = ['code', 'name', 'phone']; // order of the results
+// order of the results; the phone is also the student's code
+const fields = ['phone', 'name'];
 const compare = (a = '', b = '') => a.localeCompare(b, 'ar', { numeric: true });
 
-// Keep students whose code, name or phone starts with the typed text, sorted by the field that matched.
+// Keep students whose phone (code) or name starts with the typed text, sorted by the field that matched.
 function search(list, query) {
   const q = normalize(query);
   return list
@@ -64,7 +65,7 @@ export default function Students() {
     <section className="students">
       <h1>طلابي {list && <span>({shown.length})</span>}</h1>
       <div className="filters">
-        <input type="search" aria-label="بحث" placeholder="اكتب بداية الكود أو الاسم أو الموبايل" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input type="search" aria-label="بحث" placeholder="اكتب بداية الاسم أو الموبايل (الكود)" value={query} onChange={(e) => setQuery(e.target.value)} />
         {filter('كل الصفوف', level, setLevel, levels)}
         {filter('كل المواد', subject, setSubject, subjects)}
       </div>
@@ -77,7 +78,7 @@ export default function Students() {
             <span className="avatar">{s.photo ? <img src={s.photo} alt="" /> : <Icon name="user" />}</span>
             <div>
               <strong>{s.name}</strong>
-              <small>{[s.code && `كود ${s.code}`, s.level, s.subject].filter(Boolean).join(' - ')}</small>
+              <small>{[s.level, s.subject, s.governorate, s.city].filter(Boolean).join(' - ')}</small>
             </div>
             <a href={`tel:${s.phone}`} dir="ltr">{s.phone}</a>
           </li>

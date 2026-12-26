@@ -3,6 +3,7 @@ import useIntroOnReturn from './useIntroOnReturn.js';
 import Layout from './components/Layout.jsx';
 import Intro from './pages/Intro.jsx';
 import Home from './pages/Home.jsx';
+import Journey from './pages/Journey.jsx';
 import Login from './pages/Login.jsx';
 import Students from './pages/Students.jsx';
 
@@ -14,6 +15,7 @@ export default function App() {
       <Route index element={<Intro />} />
       <Route element={<Layout />}>
         <Route path="home" element={<Home />} />
+        <Route path="journey" element={<Journey />} />
         <Route path="students" element={<Students />} />
         <Route path="login" element={<Login />} />
       </Route>

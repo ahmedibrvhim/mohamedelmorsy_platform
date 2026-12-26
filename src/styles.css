@@ -688,3 +688,80 @@ html, .sidebar, .profile-dialog { touch-action: pan-x pan-y; }
 html, body { overscroll-behavior-y: none; }
 
 :root[data-theme='light'] .login-btn.is-quiet { color: var(--text); }
+
+/* ── "Start your journey": locked for guests, lit up after sign-in ── */
+.journey-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 1px solid rgba(var(--glow-light), 0.5);
+  border-radius: 999px;
+  background: var(--button);
+  color: #fff;
+  font: 700 0.95rem 'Cairo', system-ui, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.journey-nav.is-locked, .home-actions .journey-hero.is-locked { border: 1px dashed rgba(var(--glow-light), 0.6); background: rgba(var(--glow), 0.1); color: var(--muted); box-shadow: none; }
+.journey-nav:disabled, .home-actions .journey-hero:disabled { cursor: default; }
+.journey-nav.is-ready, .journey-hero.is-ready { animation: ready 2.4s ease-in-out infinite; }
+.journey-nav:focus-visible { outline: 3px solid var(--blue-light); outline-offset: 2px; }
+.is-locked .soon { background: var(--button); color: #fff; }
+@keyframes ready { 50% { box-shadow: 0 0 26px rgba(var(--glow), 0.85); } }
+
+/* while the notice shows, the sign-in buttons call for attention */
+.needs-login .login-target { animation: nudge 0.9s ease-in-out 3; }
+@keyframes nudge { 50% { transform: scale(1.07); box-shadow: 0 0 0 5px rgba(var(--glow-light), 0.45); } }
+
+.notice {
+  position: fixed;
+  top: calc(max(12px, env(safe-area-inset-top)) + var(--nav-height) + 12px);
+  left: 0;
+  right: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 0 auto;
+  padding: 10px 14px;
+  border: 1px solid rgba(var(--glow-light), 0.55);
+  border-radius: 18px;
+  background: var(--navy);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  font-weight: 700;
+  animation: rise 0.3s ease-out both;
+}
+
+.journey { display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(420px, 100%); margin: max(24px, 8svh) auto 0; padding: 32px 22px; border: 1px solid var(--line); border-radius: 26px; background: var(--surface); text-align: center; }
+.journey-icon { font-size: 3rem; line-height: 1.2; }
+.journey h1 { font-size: 1.6rem; }
+.journey p { color: var(--muted); }
+.journey .btn { gap: 10px; width: 100%; margin-top: 12px; font-family: 'Cairo', system-ui, sans-serif; }
+.journey .btn:disabled { opacity: 0.65; box-shadow: none; transform: none; }
+
+/* the navbar makes room for the journey button */
+@media (max-width: 960px) {
+  .navbar { gap: 8px; }
+  .account .user-info { display: none; }
+  .account .user-chip { padding: 2px; }
+}
+@media (max-width: 720px) {
+  .journey-nav { gap: 4px; padding-inline: 10px; font-size: 0.85rem; }
+  .journey-long { display: none; }
+}
+@media (max-width: 360px) {
+  .navbar { gap: 5px; }
+  .brand { font-size: 1rem; }
+  .journey-nav { padding-inline: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .journey-nav.is-ready, .journey-hero.is-ready, .needs-login .login-target, .notice { animation: none; } }
+.journey-hero .soon { white-space: nowrap; }
+@media (max-width: 360px) { .home-actions .journey-hero { gap: 6px; padding-inline: 10px; font-size: 0.95rem; } }

@@ -4,6 +4,7 @@ import Navbar from './Navbar.jsx';
 import Sidebar from './Sidebar.jsx';
 import Welcome from './Welcome.jsx';
 import ProfileDialog from './ProfileDialog.jsx';
+import LoginNotice from './LoginNotice.jsx';
 import { useAuth } from '../auth.jsx';
 
 // Navbar + sidebar shared by every page after the intro.
@@ -12,11 +13,21 @@ export default function Layout() {
   const menuRef = useRef(null);
   const wasOpen = useRef(false);
   const { profileOpen, welcome, signedIn } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, state, key } = useLocation();
+  const [notice, setNotice] = useState(false);
+  const hideNotice = useCallback(() => setNotice(false), []);
   const close = useCallback(() => setOpen(false), []);
   // true once the gate has finished checking the account
   const [checked, setChecked] = useState(false);
   const onChecked = useCallback(() => setChecked(true), []);
+
+  // "sign in first": shows for a few seconds, and again on every new press
+  useEffect(() => {
+    if (!state?.needLogin || signedIn) return setNotice(false);
+    setNotice(true);
+    const timer = setTimeout(hideNotice, 5000);
+    return () => clearTimeout(timer);
+  }, [key, state, signedIn, hideNotice]);
 
   useEffect(() => {
     if (!welcome) setChecked(false);
@@ -32,8 +43,9 @@ export default function Layout() {
   }, [open]);
 
   return (
-    <div className="app">
+    <div className={notice ? 'app needs-login' : 'app'}>
       <Navbar ref={menuRef} open={open} onMenu={() => setOpen(true)} />
+      {notice && <LoginNotice onDone={hideNotice} onLoginPage={pathname === '/login'} />}
       <Sidebar open={open} onClose={close} />
       <main className="page">
         <Outlet />
