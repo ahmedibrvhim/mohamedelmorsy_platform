@@ -29,6 +29,18 @@ export default function Layout() {
     return () => clearTimeout(timer);
   }, [key, state, signedIn, hideNotice]);
 
+  // A new page, and the page seen after the profile form or the gate, starts from the top.
+  // The phone keyboard can leave the page behind them scrolled down.
+  const covered = profileOpen || (welcome && signedIn);
+  useEffect(() => {
+    if (covered) return;
+    const toTop = () => window.scrollTo(0, 0);
+    toTop();
+    // once more after the keyboard has finished closing
+    const timer = setTimeout(toTop, 400);
+    return () => clearTimeout(timer);
+  }, [covered, pathname]);
+
   useEffect(() => {
     if (!welcome) setChecked(false);
   }, [welcome]);
