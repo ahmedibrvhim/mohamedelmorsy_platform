@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import VisitorCount from '../components/VisitorCount.jsx';
+import WhyMorsi from '../components/WhyMorsi.jsx';
 
 export default function Home() {
   const { loading, signedIn } = useAuth();
@@ -29,6 +30,7 @@ export default function Home() {
       </div>
 
       <VisitorCount />
+      <WhyMorsi />
     </section>
   );
 }
