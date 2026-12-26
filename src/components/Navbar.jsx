@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import Avatar from './Avatar.jsx';
 import JourneyButton from './JourneyButton.jsx';
+import Notifications from './Notifications.jsx';
 import FullscreenButton from './FullscreenButton.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import { useAuth } from '../auth.jsx';
@@ -28,10 +29,13 @@ const Navbar = forwardRef(function Navbar({ open, onMenu }, menuRef) {
         منصة المُرسي
       </Link>
 
-      <ThemeToggle />
-      <FullscreenButton className="icon-btn nav-full" />
-
-      <JourneyButton inNavbar />
+      {/* actions on the far side: the journey first, then the small buttons, then the account */}
+      <div className="nav-end">
+        <JourneyButton inNavbar />
+        <Notifications />
+        <ThemeToggle />
+        <FullscreenButton className="icon-btn nav-full" />
+      </div>
 
       {/* wide screens only: on phones the account lives in the sidebar */}
       {!loading && (
