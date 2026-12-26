@@ -44,7 +44,7 @@ export function AuthProvider({ children }) {
   const isAdmin = Boolean(account?.emailVerified && ADMIN_EMAILS.includes(account.email));
   const complete = isAdmin
     ? Boolean(profile?.name)
-    : Boolean(profile?.photo) && isFullName(profile.name) && isPhone(profile.phone) && profile.code === profile.phone
+    : Boolean(profile) && isFullName(profile.name) && isPhone(profile.phone) && profile.code === profile.phone
       && governorates.includes(profile.governorate) && Boolean(profile.city)
       && levels.includes(profile.level) && subjects.includes(profile.subject);
   // the window cannot be skipped until every detail is filled in (unless loading failed)

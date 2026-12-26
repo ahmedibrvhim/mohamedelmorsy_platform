@@ -86,7 +86,6 @@ export default function ProfileDialog() {
       if (name.length < 2) return setError('اكتب اسمك.');
       if (phone && !isPhone(phone)) return setError('اكتب رقم موبايل صحيح من 11 رقمًا.');
     } else {
-      if (!form.photo) return setError('أضف صورتك.');
       if (!isFullName(name)) return setError('اكتب اسمك رباعي (4 كلمات) بالعربي أو بالإنجليزي.');
       if (!isPhone(phone)) return setError('اكتب رقم موبايل صحيح من 11 رقمًا.');
       if (!form.level || !form.subject) return setError('اختر الصف والمادة.');
@@ -129,7 +128,7 @@ export default function ProfileDialog() {
             <span className="avatar">
               {form.photo ? <img src={form.photo} alt="" /> : <Icon name="user" />}
             </span>
-            <span className="text-btn">{form.photo ? 'تغيير الصورة' : 'إضافة صورة'}</span>
+            <span className="text-btn">{form.photo ? 'تغيير الصورة' : 'إضافة صورة (اختياري)'}</span>
             <input type="file" accept="image/*" className="sr-only" onChange={pickPhoto} />
           </label>
         )}
