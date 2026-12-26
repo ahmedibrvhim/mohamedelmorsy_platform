@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import './visits.js';
 import './keepAwake.js';
+import './viewport.js';
 import { AuthProvider } from './auth.jsx';
 import '@fontsource/cairo/400.css';
 import '@fontsource/cairo/600.css';

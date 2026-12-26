@@ -24,3 +24,13 @@ export function oneMonthAfter(date = new Date()) {
 
 export const formatDate = (stamp) =>
   stamp ? stamp.toDate().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+
+// whole days left in a running subscription, 0 if there is none
+export const daysLeft = (sub) =>
+  statusOf(sub) === 'active' ? Math.ceil((sub.paidUntil.toMillis() - Date.now()) / 86400000) : 0;
+
+// red: not subscribed or must renew; orange: 5 days or less; green: more
+export function colorOf(sub) {
+  const days = daysLeft(sub);
+  return days === 0 ? 'red' : days <= 5 ? 'orange' : 'green';
+}

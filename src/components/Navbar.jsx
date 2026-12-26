@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import Avatar from './Avatar.jsx';
 import JourneyButton from './JourneyButton.jsx';
+import SubscriptionCounter from './SubscriptionCounter.jsx';
 import Notifications from './Notifications.jsx';
 import FullscreenButton from './FullscreenButton.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
@@ -31,6 +32,7 @@ const Navbar = forwardRef(function Navbar({ open, onMenu }, menuRef) {
 
       {/* actions on the far side: the journey first, then the small buttons, then the account */}
       <div className="nav-end">
+        <SubscriptionCounter />
         <JourneyButton inNavbar />
         <Notifications />
         <ThemeToggle />

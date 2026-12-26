@@ -6,10 +6,14 @@ import ThemeToggle from './ThemeToggle.jsx';
 import FullscreenButton from './FullscreenButton.jsx';
 import Avatar from './Avatar.jsx';
 import { useAuth } from '../auth.jsx';
+import { colorOf } from '../subscription.js';
 
 export default function Sidebar({ open, onClose }) {
   const closeRef = useRef(null);
-  const { loading, signedIn, name, profile, isAdmin, openProfile, logout } = useAuth();
+  const { loading, signedIn, name, profile, isAdmin, openProfile, logout, subscription } = useAuth();
+  // only a running subscription colors the student's card
+  const color = !loading && signedIn && !isAdmin ? colorOf(subscription) : 'red';
+  const card = isAdmin ? ' is-admin' : color === 'red' ? '' : ` sub-${color}`;
 
   useEffect(() => {
     if (!open) return;
@@ -28,7 +32,7 @@ export default function Sidebar({ open, onClose }) {
     <div className={open ? 'drawer is-open' : 'drawer'}>
       <div className="backdrop" onClick={onClose} aria-hidden="true" />
       <aside id="sidebar" className="sidebar" role="dialog" aria-modal="true" aria-label="القائمة الجانبية">
-        <div className={isAdmin ? 'user-card is-admin' : 'user-card'}>
+        <div className={`user-card${card}`}>
           <button ref={closeRef} type="button" className="icon-btn" onClick={onClose} aria-label="إغلاق القائمة">
             <Icon name="close" />
           </button>
@@ -66,11 +70,6 @@ export default function Sidebar({ open, onClose }) {
 
         <ThemeToggle className="sidebar-full sidebar-theme" withText />
         <FullscreenButton className="sidebar-full" withText />
-
-        <Link to="/" className="sidebar-exit" onClick={onClose}>
-          <Icon name="back" />
-          الصفحة الأولى
-        </Link>
       </aside>
     </div>
   );
