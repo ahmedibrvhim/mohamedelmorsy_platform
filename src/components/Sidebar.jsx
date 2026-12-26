@@ -16,10 +16,11 @@ export default function Sidebar({ open, onClose }) {
     closeRef.current.focus();
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
+    const scroller = document.getElementById('root');
+    scroller.style.overflow = 'hidden';
     return () => {
       window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
+      scroller.style.overflow = '';
     };
   }, [open, onClose]);
 

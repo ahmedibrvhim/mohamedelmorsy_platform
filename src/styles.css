@@ -829,7 +829,6 @@ html, body { overscroll-behavior-y: none; }
 
 /* ── Profile window with a phone keyboard ── */
 /* the page behind stays still, and scrolling inside the window never moves it */
-html:has(.profile-dialog[open]) { overflow: hidden; }
 .profile-dialog {
   position: fixed;
   top: var(--view-top, 0px);
@@ -906,3 +905,15 @@ html:has(.profile-dialog[open]) { overflow: hidden; }
 .sub .is-no { color: var(--danger); }
 .sub button:disabled { opacity: 0.6; }
 .waiting { flex: none; border-color: #e6a700; background: rgba(230, 167, 0, 0.14); }
+
+/* ── The browser's address bar stays in place ──
+   Phones hide it when the page itself scrolls, which makes the layout jump.
+   So the page never scrolls: only the site inside #root does. */
+html, body { height: 100%; overflow: hidden; }
+#root { height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior: none; }
+.app, .screen { min-height: 100%; }
+#root:has(.profile-dialog[open]) { overflow: hidden; }
+/* blurring behind the navbar makes scrolling stutter on phones */
+@media (pointer: coarse) {
+  .navbar { background: var(--navy); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

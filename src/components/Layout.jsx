@@ -34,7 +34,11 @@ export default function Layout() {
   const covered = profileOpen || (welcome && signedIn);
   useEffect(() => {
     if (covered) return;
-    const toTop = () => window.scrollTo(0, 0);
+    // the site scrolls inside #root; the window itself can still be pushed by the keyboard
+    const toTop = () => {
+      document.getElementById('root').scrollTo(0, 0);
+      window.scrollTo(0, 0);
+    };
     toTop();
     // once more after the keyboard has finished closing
     const timer = setTimeout(toTop, 400);
