@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { links, adminLinks } from '../links.js';
 import Icon from './Icon.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
@@ -14,6 +14,15 @@ export default function Sidebar({ open, onClose }) {
   // only a running subscription colors the student's card
   const color = !loading && signedIn && !isAdmin ? colorOf(subscription) : 'red';
   const card = isAdmin ? ' is-admin' : color === 'red' ? '' : ` sub-${color}`;
+
+  // a student's card is shown on the home page only; the teacher and guests always have theirs
+  const { pathname } = useLocation();
+  const showCard = !signedIn || isAdmin || /^\/home\/?$/.test(pathname);
+  const closeButton = (
+    <button ref={closeRef} type="button" className="icon-btn" onClick={onClose} aria-label="إغلاق القائمة">
+      <Icon name="close" />
+    </button>
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -32,32 +41,34 @@ export default function Sidebar({ open, onClose }) {
     <div className={open ? 'drawer is-open' : 'drawer'}>
       <div className="backdrop" onClick={onClose} aria-hidden="true" />
       <aside id="sidebar" className="sidebar" role="dialog" aria-modal="true" aria-label="القائمة الجانبية">
-        <div className={`user-card${card}`}>
-          <button ref={closeRef} type="button" className="icon-btn" onClick={onClose} aria-label="إغلاق القائمة">
-            <Icon name="close" />
-          </button>
-          <Avatar />
-          <p className="user-name">{loading ? '…' : name}</p>
-          {isAdmin ? (
-            <p className="admin-badge">المعلم - مدير المنصة</p>
-          ) : profile ? (
-            <dl className="user-details">
-              <div><dt>المرحلة</dt><dd>{profile.level}</dd></div>
-              <div><dt>المادة</dt><dd>{profile.subject || 'لم تحدد'}</dd></div>
-              <div><dt>الموبايل</dt><dd dir="ltr">{profile.phone}</dd></div>
-            </dl>
-          ) : (
-            <p className="user-status">{signedIn ? 'أكمل بياناتك' : 'سجّل الدخول لإنشاء ملفك'}</p>
-          )}
-          {loading ? null : signedIn ? (
-            <div className="user-actions">
-              <button type="button" className="login-btn" onClick={() => { onClose(); openProfile(); }}>تعديل الملف</button>
-              <button type="button" className="login-btn is-quiet" onClick={logout}>خروج</button>
-            </div>
-          ) : (
-            <Link to="/login" className="login-btn" onClick={onClose}>تسجيل الدخول</Link>
-          )}
-        </div>
+        {showCard ? (
+          <div className={`user-card${card}`}>
+            {closeButton}
+            <Avatar />
+            <p className="user-name">{loading ? '…' : name}</p>
+            {isAdmin ? (
+              <p className="admin-badge">المعلم - مدير المنصة</p>
+            ) : profile ? (
+              <dl className="user-details">
+                <div><dt>المرحلة</dt><dd>{profile.level}</dd></div>
+                <div><dt>المادة</dt><dd>{profile.subject || 'لم تحدد'}</dd></div>
+                <div><dt>الموبايل</dt><dd dir="ltr">{profile.phone}</dd></div>
+              </dl>
+            ) : (
+              <p className="user-status">{signedIn ? 'أكمل بياناتك' : 'سجّل الدخول لإنشاء ملفك'}</p>
+            )}
+            {loading ? null : signedIn ? (
+              <div className="user-actions">
+                <button type="button" className="login-btn" onClick={() => { onClose(); openProfile(); }}>تعديل الملف</button>
+                <button type="button" className="login-btn is-quiet" onClick={logout}>خروج</button>
+              </div>
+            ) : (
+              <Link to="/login" className="login-btn" onClick={onClose}>تسجيل الدخول</Link>
+            )}
+          </div>
+        ) : (
+          <div className="sidebar-close">{closeButton}</div>
+        )}
 
         <nav className="sidebar-links" aria-label="القائمة الجانبية">
           {(isAdmin ? [...links, ...adminLinks] : links).map(({ to, label, icon }, i) => (

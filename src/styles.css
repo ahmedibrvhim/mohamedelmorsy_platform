@@ -945,3 +945,4 @@ html, body { height: 100%; overflow: hidden; }
 @media (max-width: 360px) {
   .counter { width: 38px; height: 38px; }
 }
+.sidebar-close { display: flex; justify-content: flex-end; }

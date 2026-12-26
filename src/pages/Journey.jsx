@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
-import { formatDate, statusOf } from '../subscription.js';
+import { statusOf } from '../subscription.js';
 import Payment from './Payment.jsx';
 
 export default function Journey() {
@@ -36,10 +36,7 @@ export default function Journey() {
 
   return (
     <section className="journey">
-      <span className="journey-icon" aria-hidden="true">🚀</span>
-      <h1>أهلًا بيك في رحلتك</h1>
-      <p>المحتوى هيظهر هنا قريبًا.</p>
-      {!isAdmin && <p>اشتراكك فعّال حتى {formatDate(subscription.paidUntil)}</p>}
+      <h1>قريبًا</h1>
     </section>
   );
 }
