@@ -17,8 +17,10 @@ async function loadImage(file) {
   }
 }
 
+const takenMessage = 'رقم الموبايل ده مسجل بحساب تاني. اكتب رقم مختلف.';
+
 export default function ProfileDialog() {
-  const { isAdmin, mustFill, profile, profileError, saveProfile, closeProfile, logout } = useAuth();
+  const { isAdmin, mustFill, profile, profileError, saveProfile, closeProfile, logout, phoneTaken } = useAuth();
   const ref = useRef(null);
   const [form, setForm] = useState(() => {
     const saved = { name: '', level: '', subject: '', phone: '', governorate: '', city: '', photo: '', ...profile };
@@ -27,7 +29,7 @@ export default function ProfileDialog() {
   });
   const [picked, setPicked] = useState(null); // picture being edited
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(profileError);
+  const [error, setError] = useState(phoneTaken ? takenMessage : profileError);
 
   useEffect(() => {
     if (!ref.current.open) ref.current.showModal();
@@ -100,7 +102,7 @@ export default function ProfileDialog() {
       await saveProfile({ name, phone, ...(!isAdmin && student), photo: form.photo });
     } catch (err) {
       console.error(err);
-      setError('لم يتم الحفظ. تأكد من الإنترنت وحاول مرة أخرى.');
+      setError(err.code === 'phone-taken' ? takenMessage : 'لم يتم الحفظ. تأكد من الإنترنت وحاول مرة أخرى.');
       setBusy(false);
     }
   }

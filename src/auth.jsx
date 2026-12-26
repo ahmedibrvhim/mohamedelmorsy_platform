@@ -1,13 +1,29 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore/lite';
+import { doc, getDoc, setDoc, writeBatch } from 'firebase/firestore/lite';
 import { auth, db, googleProvider } from './firebase.js';
 import { levels, subjects } from './levels.js';
 import { ADMIN_EMAILS } from './admin.js';
 import { governorates, isFullName, isPhone } from './profile.js';
 
 const AuthContext = createContext(null);
-const empty = { uid: null, data: null, error: '' };
+const empty = { uid: null, data: null, error: '', phoneTaken: false };
+
+// phones/{number} says which account owns a mobile number, so two accounts can never hold the same one.
+const phoneRef = (phone) => doc(db, 'phones', phone);
+const ownerOf = async (phone) => (await getDoc(phoneRef(phone))).data()?.uid;
+
+// Reserves the number of a profile saved before this check existed. True if another account has it.
+async function claimPhone(uid, phone) {
+  try {
+    const owner = await ownerOf(phone);
+    if (owner) return owner !== uid;
+    await setDoc(phoneRef(phone), { uid });
+  } catch (e) {
+    console.error(e);
+  }
+  return false;
+}
 
 export function AuthProvider({ children }) {
   // undefined = still checking, null = guest, object = signed in
@@ -28,10 +44,14 @@ export function AuthProvider({ children }) {
     if (!uid) return;
     let current = true;
     getDoc(doc(db, 'users', uid))
-      .then((snap) => current && setRecord({ uid, data: snap.data() || null, error: '' }))
+      .then(async (snap) => {
+        const data = snap.data() || null;
+        const phoneTaken = data?.phone ? await claimPhone(uid, data.phone) : false;
+        if (current) setRecord({ uid, data, error: '', phoneTaken });
+      })
       .catch((e) => {
         console.error(e);
-        if (current) setRecord({ uid, data: null, error: 'تعذّر تحميل بياناتك. تأكد من الإنترنت.' });
+        if (current) setRecord({ ...empty, uid, error: 'تعذّر تحميل بياناتك. تأكد من الإنترنت.' });
       });
     return () => { current = false; };
   }, [uid]);
@@ -42,11 +62,11 @@ export function AuthProvider({ children }) {
 
   // older profiles that miss any of the current details are asked again
   const isAdmin = Boolean(account?.emailVerified && ADMIN_EMAILS.includes(account.email));
-  const complete = isAdmin
+  const complete = !record.phoneTaken && (isAdmin
     ? Boolean(profile?.name)
     : Boolean(profile) && isFullName(profile.name) && isPhone(profile.phone) && profile.code === profile.phone
       && governorates.includes(profile.governorate) && Boolean(profile.city)
-      && levels.includes(profile.level) && subjects.includes(profile.subject);
+      && levels.includes(profile.level) && subjects.includes(profile.subject));
   // the window cannot be skipped until every detail is filled in (unless loading failed)
   const mustFill = signedIn && !loading && !complete && !record.error;
 
@@ -54,9 +74,26 @@ export function AuthProvider({ children }) {
   async function saveProfile({ photo, ...fields }) {
     const firstTime = !record.data;
     const data = photo ? { ...fields, photo } : fields;
-    await setDoc(doc(db, 'users', uid), data, { merge: true });
+    const takenByOther = async () => {
+      const owner = await ownerOf(data.phone);
+      if (owner && owner !== uid) throw Object.assign(new Error('phone taken'), { code: 'phone-taken' });
+      return owner === uid;
+    };
+    const mine = data.phone ? await takenByOther() : true;
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'users', uid), data, { merge: true });
+    if (!mine) batch.set(phoneRef(data.phone), { uid });
+    // changing the number frees the old one
+    const old = record.data?.phone;
+    if (old && old !== data.phone && (await ownerOf(old)) === uid) batch.delete(phoneRef(old));
+    try {
+      await batch.commit();
+    } catch (e) {
+      if (data.phone) await takenByOther(); // someone took it a moment earlier
+      throw e;
+    }
     if (firstTime) setIsNew(true);
-    setRecord((r) => ({ uid, data: { ...r.data, ...data }, error: '' }));
+    setRecord((r) => ({ ...empty, uid, data: { ...r.data, ...data } }));
     setEditing(false);
   }
 
@@ -67,6 +104,7 @@ export function AuthProvider({ children }) {
     profile,
     isAdmin,
     profileError: record.error,
+    phoneTaken: record.phoneTaken,
     mustFill,
     name: profile?.name || (isAdmin ? 'المعلم' : signedIn ? 'طالب جديد' : 'زائر'),
     photo: profile?.photo || null,
