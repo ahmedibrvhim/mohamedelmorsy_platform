@@ -45,7 +45,7 @@ export default function Sidebar({ open, onClose }) {
             <Icon name="close" />
           </button>
           <p>منصة المُرسي</p>
-          <span aria-hidden="true">🧭</span>
+          <span /> {/* keeps the name centered */}
         </div>
 
         {showCard && (
