@@ -3,9 +3,10 @@ import { Link, useLocation } from 'react-router-dom';
 import { collection, doc, getDoc, getDocs, query, setDoc, where } from 'firebase/firestore/lite';
 import { auth, db } from '../firebase.js';
 import Icon from './Icon.jsx';
+import Swipe from './Swipe.jsx';
 import { useAuth } from '../auth.jsx';
 import { notificationsFor } from '../notifications.js';
-import { GAP_MS, SHOW_MS, adhkar } from '../adhkar.js';
+import { GAP_MS, SHOW_MS, START_MS, adhkar } from '../adhkar.js';
 import { liveAnnouncement } from '../announcement.js';
 
 // What was read belongs to the account: it is saved in reads/{uid}, so it follows the user to any device.
@@ -20,7 +21,7 @@ const writeLocal = (uid, ids) => {
 
 export default function Notifications() {
   const { loading, signedIn, isAdmin, subscription, subscriptionError, refreshSubscription } = useAuth();
-  const { key } = useLocation();
+  const { key, pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const uid = signedIn ? auth.currentUser?.uid : null;
   const [record, setRecord] = useState(null); // { uid, ids } of one account
@@ -64,51 +65,12 @@ export default function Notifications() {
     return () => window.removeEventListener('announcement', sent);
   }, []);
 
-  const [dhikr, setDhikr] = useState(null); // the last one, kept in the list; it never counts on the bell
-  const [popup, setPopup] = useState(null); // { text, important }
-  const turn = useRef(0); // place in the loop: 0 is the important message, then the adhkar
-  const latest = useRef(null);
-  latest.current = announcement;
-
-  // One loop for all pop-ups, so two never show together. A new important message goes first.
-  useEffect(() => {
-    let timer;
-    const step = () => {
-      if (document.hidden) {
-        timer = setTimeout(step, GAP_MS);
-        return;
-      }
-      const message = latest.current?.until > Date.now() ? latest.current : null;
-      let place = turn.current % (adhkar.length + 1);
-      if (place === 0 && !message) place = 1;
-      turn.current = place + 1;
-      if (place === 0) {
-        setPopup({ text: message.text, important: true });
-      } else {
-        const text = adhkar[place - 1];
-        setDhikr(text);
-        setPopup({ text });
-      }
-      timer = setTimeout(() => {
-        setPopup(null);
-        timer = setTimeout(step, GAP_MS);
-      }, SHOW_MS);
-    };
-
-    setPopup(null);
-    if (latest.current) {
-      turn.current = 0;
-      step();
-    } else {
-      timer = setTimeout(step, GAP_MS);
-    }
-    return () => clearTimeout(timer);
-  }, [announcement?.id]);
-
   // until this account's list arrives, show no number rather than a wrong one
   const seen = !loading && record && record.uid === uid ? record.ids : null;
-  const news = announcement ? [{ id: announcement.id, icon: '📢', title: 'رسالة من الأستاذ محمد المُرسي', text: announcement.text }] : [];
-  const items = loading ? [] : [...news, ...notificationsFor({ signedIn, isAdmin, requests, subscription: subscriptionError ? null : subscription })];
+  const news = signedIn && announcement ? [{ id: announcement.id, icon: '📢', title: 'رسالة من الأستاذ محمد المُرسي', text: announcement.text }] : [];
+  const all = loading ? [] : [...news, ...notificationsFor({ signedIn, isAdmin, requests, subscription: subscriptionError ? null : subscription })];
+  // swiped away: saved with the read ones, marked "x:", so it stays removed on every device
+  const items = all.filter((n) => !(record?.uid === uid && record.ids.includes(`x:${n.id}`)));
   const unread = seen ? items.filter((n) => !seen.includes(n.id)).length : 0;
 
   useEffect(() => {
@@ -129,11 +91,116 @@ export default function Notifications() {
   useEffect(() => {
     if (!open || !unread) return;
     const fresh = items.map((n) => n.id).filter((id) => !seen.includes(id));
-    const ids = [...seen, ...fresh].slice(-300); // the database accepts 500 at most
+    save([...seen, ...fresh]);
+  }, [open, unread]);
+
+  function save(list) {
+    const ids = [...new Set(list)].slice(-300); // the database accepts 500 at most
     setRecord({ uid, ids });
     writeLocal(uid, ids);
     if (uid) setDoc(doc(db, 'reads', uid), { ids }).catch(console.error);
-  }, [open, unread]);
+  }
+
+  const remove = (id) => seen && save([...seen, id, `x:${id}`]);
+
+  // pop-ups start once the home page has loaded, and go on from there
+  const [started, setStarted] = useState(false);
+  useEffect(() => {
+    if (started || !/^\/home\/?$/.test(pathname)) return;
+    let timer;
+    const wait = () => { timer = setTimeout(() => setStarted(true), START_MS); };
+    if (document.readyState === 'complete') wait();
+    else window.addEventListener('load', wait, { once: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('load', wait);
+    };
+  }, [pathname, started]);
+
+  const [dhikr, setDhikr] = useState(null); // the last one, kept in the list; it never counts on the bell
+  const [popup, setPopup] = useState(null); // { text, title, important }
+  const turn = useRef(1); // place in the loop: 0 is the teacher's message, then the adhkar
+  const popped = useRef(new Set()); // notifications already shown as a pop-up since the site loaded
+  const held = useRef(false); // a finger is on the pop-up: keep it there
+  const dismiss = useRef(null);
+
+  // what the loop needs, always up to date
+  const feed = useRef({});
+  feed.current = {
+    open,
+    ready: started && !loading && (!signedIn || Boolean(seen)),
+    message: signedIn && announcement?.until > Date.now() && items.some((n) => n.id === announcement.id) ? announcement : null,
+    // waiting to pop up, for signed-in users: the teacher's message (on every load), then anything unread
+    pending: signedIn
+      ? items.filter((n) => !popped.current.has(`${uid}:${n.id}`) && (n.id === announcement?.id || !seen?.includes(n.id)))
+      : [],
+  };
+
+  // One loop for all pop-ups: new notifications first, and when there are none, the adhkar.
+  useEffect(() => {
+    let showing = null; // { until, id }
+    let noteAt = 0; // earliest time for the next notification
+    let dhikrAt = 0; // set when the loop starts
+
+    const hide = (now) => {
+      // after a dhikr a new notification does not have to wait
+      noteAt = showing.id ? now + GAP_MS : now;
+      dhikrAt = now + GAP_MS;
+      showing = null;
+      held.current = false;
+      setPopup(null);
+    };
+    dismiss.current = () => showing && hide(Date.now());
+
+    const tick = () => {
+      const now = Date.now();
+      const { open, ready, message, pending } = feed.current;
+      // the gate after sign-in, a window, the menu or the list would hide the pop-up
+      const covered = document.hidden || open || document.querySelector('.portal, dialog[open], .drawer.is-open');
+
+      if (covered) {
+        if (!showing) return;
+        if (showing.id) popped.current.delete(showing.id); // it was not really seen: show it again
+        showing = null;
+        held.current = false;
+        setPopup(null);
+        return;
+      }
+      if (showing) {
+        if (now >= showing.until && !held.current) hide(now);
+        return;
+      }
+      if (!ready) return;
+      dhikrAt ||= now + GAP_MS;
+
+      const note = pending[0];
+      if (note) {
+        if (now < noteAt) return;
+        const id = `${uid}:${note.id}`;
+        popped.current.add(id);
+        showing = { until: now + SHOW_MS, id };
+        const important = note.id === message?.id;
+        setPopup({ id: note.id, title: important ? `📢 ${note.title}` : `${note.icon} ${note.title}`, text: note.text, important });
+        return;
+      }
+      if (now < dhikrAt) return;
+      let place = turn.current % (adhkar.length + 1);
+      if (place === 0 && !message) place = 1;
+      turn.current = place + 1;
+      showing = { until: now + SHOW_MS };
+      if (place === 0) {
+        setPopup({ id: message.id, title: '📢 رسالة من الأستاذ محمد المُرسي', text: message.text, important: true });
+      } else {
+        const text = adhkar[place - 1];
+        setDhikr(text);
+        setPopup({ text });
+      }
+    };
+
+    setPopup(null); // signing in or out clears what was on the screen
+    const timer = setInterval(tick, 500);
+    return () => clearInterval(timer);
+  }, [uid]);
 
   useEffect(close, [key, close]);
 
@@ -169,12 +236,24 @@ export default function Notifications() {
         {unread > 0 && <span className="notif-badge" aria-hidden="true">{unread.toLocaleString('ar-EG')}</span>}
       </button>
 
-      {!open && popup && (
-        <div className={popup.important ? 'dhikr-popup is-important' : 'dhikr-popup'} role={popup.important ? 'alert' : 'status'}>
-          {popup.important && <strong>📢 رسالة من الأستاذ محمد المُرسي</strong>}
+      {!open && popup && (popup.id ? (
+        // a notification: it can be swiped away
+        <Swipe
+          key={popup.id}
+          className={popup.important ? 'dhikr-popup is-important' : 'dhikr-popup'}
+          role={popup.important ? 'alert' : 'status'}
+          onHold={(on) => { held.current = on; }}
+          onRemove={() => {
+            remove(popup.id);
+            dismiss.current();
+          }}
+        >
+          <strong>{popup.title}</strong>
           {popup.text}
-        </div>
-      )}
+        </Swipe>
+      ) : (
+        <div className="dhikr-popup" role="status">{popup.text}</div>
+      ))}
 
       {open && (
         <div id="notif-panel" className="notif-panel">
@@ -192,14 +271,14 @@ export default function Notifications() {
           ) : (
             <ul>
               {items.map(({ id, icon, title, text, to, action }) => (
-                <li key={id}>
+                <Swipe as="li" key={id} onRemove={() => remove(id)}>
                   <span className="notif-icon" aria-hidden="true">{icon}</span>
                   <div>
                     <strong>{title}</strong>
                     <p>{text}</p>
                     {to && <Link to={to} className="text-btn" onClick={close}>{action}</Link>}
                   </div>
-                </li>
+                </Swipe>
               ))}
             </ul>
           )}

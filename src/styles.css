@@ -964,9 +964,14 @@ html, body { height: 100%; overflow: hidden; }
 /* ── The pop-ups under the navbar: text only, as wide as the text, wrapping to more rows when long.
    They float over the page, so nothing moves, and presses pass through them. ── */
 .dhikr-popup { position: absolute; top: calc(100% + 10px); inset-inline: 0; width: fit-content; max-width: min(100%, 36em); margin-inline: auto; padding: 8px 20px; border: 1px solid rgba(var(--glow-light), 0.55); border-radius: 24px; background: var(--navy); box-shadow: 0 12px 30px rgba(var(--glow), 0.4); direction: rtl; font-weight: 700; line-height: 1.7; text-align: center; white-space: pre-line; overflow-wrap: anywhere; pointer-events: none; animation: rise 0.4s ease-out both; }
+.dhikr-popup strong { display: block; }
 .dhikr-popup.is-important { --teacher: #f5c451; padding-block: 10px 12px; border: 2px solid var(--teacher); box-shadow: 0 12px 34px rgba(245, 196, 81, 0.35); }
 .dhikr-popup.is-important strong { display: block; margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid var(--teacher); color: var(--teacher); font-size: 0.9em; }
 :root[data-theme='light'] .dhikr-popup.is-important { --teacher: #7a4d00; }
+/* swiping a notification away: sideways drags are ours, up and down still scroll */
+[data-swipe] { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.dhikr-popup[data-swipe] { pointer-events: auto; }
+.notif-panel { overflow-x: hidden; }
 /* big screens and touch boards */
 @media (min-width: 1600px) and (min-height: 800px) { .dhikr-popup { padding: 12px 30px; border-radius: 32px; font-size: 1.35rem; } }
 
