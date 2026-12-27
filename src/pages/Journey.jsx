@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { statusOf } from '../subscription.js';
 import Payment from './Payment.jsx';
+import JourneyTicker from '../components/JourneyTicker.jsx';
 
 export default function Journey() {
   const { loading, signedIn, isAdmin, subscription, subscriptionError, refreshSubscription } = useAuth();
@@ -31,12 +32,20 @@ export default function Journey() {
         </section>
       );
     }
-    return <Payment />;
+    return (
+      <div className="journey-wrap">
+        <JourneyTicker />
+        <Payment />
+      </div>
+    );
   }
 
   return (
-    <section className="journey">
-      <h1>قريبًا</h1>
-    </section>
+    <div className="journey-wrap">
+      <JourneyTicker canEdit={isAdmin} />
+      <section className="journey">
+        <h1>قريبًا</h1>
+      </section>
+    </div>
   );
 }

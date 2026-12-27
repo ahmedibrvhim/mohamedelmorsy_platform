@@ -973,3 +973,13 @@ html, body { height: 100%; overflow: hidden; }
 /* ── Details that cannot be changed after the first save ── */
 .field input:disabled, .field select:disabled { opacity: 0.55; cursor: not-allowed; }
 .locked-note { color: var(--muted); font-size: 0.9rem; text-align: center; }
+
+/* ── Changing sentences at the top of the journey page ── */
+.journey-wrap { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
+.ticker { display: grid; place-items: center; width: min(720px, 100%); min-height: 84px; padding: 14px 18px; border-radius: 24px; background: var(--button); color: #fff; box-shadow: 0 12px 30px rgba(var(--glow), 0.4); text-align: center; overflow: hidden; }
+.ticker p { font: 700 clamp(1.1rem, 4.8vw, 1.5rem)/1.8 'El Messiri', 'Cairo', sans-serif; overflow-wrap: anywhere; animation: ticker-in 0.7s ease-out both; }
+@keyframes ticker-in { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) { .ticker p { animation: none; } }
+.ticker-editor { display: flex; flex-direction: column; gap: 10px; width: min(720px, 100%); padding: 16px; border: 2px dashed var(--line); border-radius: 22px; background: var(--surface); text-align: center; }
+.ticker-editor textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--black); color: var(--text); font: 16px/1.8 'Cairo', system-ui, sans-serif; resize: vertical; }
+.ticker-editor textarea:focus-visible { outline: 3px solid var(--blue-light); }

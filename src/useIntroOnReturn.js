@@ -12,7 +12,7 @@ export default function useIntroOnReturn() {
     let hiddenAt = null;
     const restart = () => {
       // never throw away a form that is being filled (students leave to pay, then come back), or interrupt the gate
-      if (!document.querySelector('dialog[open], .portal, .pay')) navigate('/', { replace: true });
+      if (!document.querySelector('dialog[open], .portal, .pay, .ticker-editor')) navigate('/', { replace: true });
     };
     const onVisibility = () => {
       if (document.hidden) hiddenAt = Date.now();
