@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth.jsx';
-import { stages, subjects, stageOf } from '../levels.js';
+import { stages, subjects, levels, stageOf } from '../levels.js';
 import { governorates, cleanName, isFullName, cleanPhone, isPhone } from '../profile.js';
 import Icon from './Icon.jsx';
 import PhotoEditor from './PhotoEditor.jsx';
@@ -22,6 +22,13 @@ const takenMessage = 'رقم الموبايل ده مسجل بحساب تاني.
 export default function ProfileDialog() {
   const { isAdmin, mustFill, profile, profileError, saveProfile, closeProfile, logout, phoneTaken } = useAuth();
   const ref = useRef(null);
+  // once saved, these cannot be changed; only the name, mobile number and picture can
+  const locked = {
+    level: levels.includes(profile?.level),
+    subject: subjects.includes(profile?.subject),
+    governorate: governorates.includes(profile?.governorate),
+    city: Boolean(profile?.city),
+  };
   const [form, setForm] = useState(() => {
     const saved = { name: '', level: '', subject: '', phone: '', governorate: '', city: '', photo: '', ...profile };
     const stage = stageOf(saved.level);
@@ -64,7 +71,7 @@ export default function ProfileDialog() {
   // a new stage clears the grade and picks that stage's subject
   const setStage = (e) => {
     const stage = stages.find((s) => s.name === e.target.value);
-    setForm((f) => ({ ...f, stage: stage.name, level: '', subject: stage.subject }));
+    setForm((f) => ({ ...f, stage: stage.name, level: '', subject: locked.subject ? f.subject : stage.subject }));
   };
 
   async function pickPhoto(e) {
@@ -143,35 +150,35 @@ export default function ProfileDialog() {
           <>
         <label className="field">
           المرحلة الدراسية
-          <select value={form.stage} onChange={setStage} required>
+          <select value={form.stage} onChange={setStage} required disabled={locked.level}>
             <option value="" disabled>اختر المرحلة</option>
             {stages.map((s) => <option key={s.name}>{s.name}</option>)}
           </select>
         </label>
         <label className="field">
           الصف
-          <select value={form.level} onChange={set('level')} required disabled={!form.stage}>
+          <select value={form.level} onChange={set('level')} required disabled={locked.level || !form.stage}>
             <option value="" disabled>{form.stage ? 'اختر صفك' : 'اختر المرحلة أولًا'}</option>
             {stages.find((s) => s.name === form.stage)?.levels.map((item) => <option key={item}>{item}</option>)}
           </select>
         </label>
         <label className="field">
           المادة
-          <select value={form.subject} onChange={set('subject')} required>
+          <select value={form.subject} onChange={set('subject')} required disabled={locked.subject}>
             <option value="" disabled>اختر المادة</option>
             {subjects.map((item) => <option key={item}>{item}</option>)}
           </select>
         </label>
         <label className="field">
           المحافظة
-          <select value={form.governorate} onChange={set('governorate')} required>
+          <select value={form.governorate} onChange={set('governorate')} required disabled={locked.governorate}>
             <option value="" disabled>اختر المحافظة</option>
             {governorates.map((item) => <option key={item}>{item}</option>)}
           </select>
         </label>
         <label className="field">
           المدينة
-          <input value={form.city} onChange={set('city')} autoComplete="address-level2" maxLength={40} required />
+          <input value={form.city} onChange={set('city')} autoComplete="address-level2" maxLength={40} required disabled={locked.city} />
         </label>
           </>
         )}
@@ -179,6 +186,8 @@ export default function ProfileDialog() {
           رقم الموبايل
           <input type="tel" inputMode="numeric" dir="ltr" value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: cleanPhone(e.target.value) }))} autoComplete="tel" required={!isAdmin} />
         </label>
+
+        {!isAdmin && locked.level && <p className="locked-note">تقدر تعدّل الاسم والموبايل والصورة بس. لتغيير باقي البيانات كلّم المستر.</p>}
 
         {error && <p className="login-error" role="alert">{error}</p>}
 

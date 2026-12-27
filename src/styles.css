@@ -969,3 +969,7 @@ html, body { height: 100%; overflow: hidden; }
 .notif-panel li > div { min-width: 0; line-height: 1.7; text-align: right; }
 .notif-icon { order: 1; flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: rgba(var(--glow), 0.22); font-size: 1.35rem; line-height: 1; }
 .dhikr-popup { direction: rtl; padding: 8px 20px; border-radius: 30px; line-height: 1.7; }
+
+/* ── Details that cannot be changed after the first save ── */
+.field input:disabled, .field select:disabled { opacity: 0.55; cursor: not-allowed; }
+.locked-note { color: var(--muted); font-size: 0.9rem; text-align: center; }

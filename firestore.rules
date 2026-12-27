@@ -34,12 +34,24 @@ service cloud.firestore {
           && data.governorate is string && data.governorate.size() <= 30
           && data.city is string && data.city.size() <= 40;
       }
+      // after the first save a student can change only the name, mobile number and picture
+      function detailsKept() {
+        return resource == null || (
+          (!(resource.data.get('level', '') in ['الصف الأول الإعدادي', 'الصف الثاني الإعدادي', 'الصف الثالث الإعدادي', 'الصف الأول الثانوي', 'الصف الثاني الثانوي', 'الصف الثالث الثانوي'])
+            || request.resource.data.level == resource.data.level)
+          && (!(resource.data.get('subject', '') in ['الدراسات', 'التاريخ'])
+            || request.resource.data.subject == resource.data.subject)
+          && (resource.data.get('governorate', '') == ''
+            || request.resource.data.governorate == resource.data.governorate)
+          && (resource.data.get('city', '') == ''
+            || request.resource.data.city == resource.data.city));
+      }
       allow read: if request.auth != null && (request.auth.uid == uid || isTeacher());
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['name', 'level', 'subject', 'phone', 'photo', 'code', 'governorate', 'city'])
         && request.resource.data.name.size() <= 60
         && request.resource.data.get('photo', '').size() < 200000
-        && (isTeacher() || validStudent(request.resource.data))
+        && (isTeacher() || (validStudent(request.resource.data) && detailsKept()))
         // the mobile number must be reserved for this account (only the teacher may leave it empty)
         && (request.resource.data.get('phone', '') == ''
           || getAfter(/databases/$(database)/documents/phones/$(request.resource.data.phone)).data.uid == uid);

@@ -15,9 +15,9 @@ export default function Sidebar({ open, onClose }) {
   const color = !loading && signedIn && !isAdmin ? colorOf(subscription) : 'red';
   const card = isAdmin ? ' is-admin' : color === 'red' ? '' : ` sub-${color}`;
 
-  // a student's card is shown on the home page only; the teacher and guests always have theirs
+  // a student's card is shown on the home and journey pages only; the teacher and guests always have theirs
   const { pathname } = useLocation();
-  const wanted = !signedIn || isAdmin || /^\/home\/?$/.test(pathname);
+  const wanted = !signedIn || isAdmin || /^\/(home|journey)\/?$/.test(pathname);
   // decided while the sidebar is open and kept while it slides away, so nothing changes in front of the eyes
   const shown = useRef(wanted);
   if (open) shown.current = wanted;
