@@ -24,13 +24,6 @@ service cloud.firestore {
           && !(resource.data.status == 'active' && resource.data.paidUntil > request.time)));
       allow delete: if request.auth != null && isTeacher();
     }
-    // the changing sentences on the journey page: students read, only the teacher writes
-    match /site/ticker {
-      allow read: if request.auth != null;
-      allow create, update: if request.auth != null && isTeacher()
-        && request.resource.data.keys().hasOnly(['sentences'])
-        && request.resource.data.sentences is list && request.resource.data.sentences.size() <= 20;
-    }
     match /users/{uid} {
       // a student: four-word name, 11-digit mobile that is also the code, governorate and city
       function validStudent(data) {

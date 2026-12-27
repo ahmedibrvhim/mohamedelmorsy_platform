@@ -973,13 +973,3 @@ html, body { height: 100%; overflow: hidden; }
 /* ── Details that cannot be changed after the first save ── */
 .field input:disabled, .field select:disabled { opacity: 0.55; cursor: not-allowed; }
 .locked-note { color: var(--muted); font-size: 0.9rem; text-align: center; }
-
-/* ── Changing sentences at the top of the journey page ── */
-.journey-wrap { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
-.ticker { width: min(720px, 100%); padding: 4px 8px; text-align: center; }
-.ticker p { font-weight: 700; font-size: 1.1rem; line-height: 1.8; overflow-wrap: anywhere; animation: ticker-in 0.7s ease-out both; }
-@keyframes ticker-in { from { opacity: 0; transform: translateY(16px); } }
-@media (prefers-reduced-motion: reduce) { .ticker p { animation: none; } }
-.ticker-editor { display: flex; flex-direction: column; gap: 10px; width: min(720px, 100%); padding: 16px; border: 2px dashed var(--line); border-radius: 22px; background: var(--surface); text-align: center; }
-.ticker-editor textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--black); color: var(--text); font: 16px/1.8 'Cairo', system-ui, sans-serif; resize: vertical; }
-.ticker-editor textarea:focus-visible { outline: 3px solid var(--blue-light); }
