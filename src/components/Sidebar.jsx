@@ -53,7 +53,7 @@ export default function Sidebar({ open, onClose }) {
             <Avatar />
             <p className="user-name">{loading ? '…' : name}</p>
             {isAdmin ? (
-              <p className="admin-badge">المعلم - مدير المنصة</p>
+              <p className="admin-badge">مدير المنصة</p>
             ) : profile ? (
               <dl className="user-details">
                 <div><dt>المرحلة</dt><dd>{profile.level}</dd></div>
