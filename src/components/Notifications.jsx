@@ -19,6 +19,8 @@ const writeLocal = (uid, ids) => {
   try { localStorage.setItem(localKey(uid), JSON.stringify(ids)); } catch { /* storage blocked: lasts until reload */ }
 };
 
+const popped = new Set(); // notifications already shown as a pop-up since the site loaded
+
 export default function Notifications() {
   const { loading, signedIn, isAdmin, subscription, subscriptionError, refreshSubscription } = useAuth();
   const { key, pathname } = useLocation();
@@ -67,8 +69,9 @@ export default function Notifications() {
 
   // until this account's list arrives, show no number rather than a wrong one
   const seen = !loading && record && record.uid === uid ? record.ids : null;
-  const news = signedIn && announcement ? [{ id: announcement.id, icon: '📢', title: 'رسالة من الأستاذ محمد المُرسي', text: announcement.text }] : [];
-  const all = loading ? [] : [...news, ...notificationsFor({ signedIn, isAdmin, requests, subscription: subscriptionError ? null : subscription })];
+  const news = announcement ? [{ id: announcement.id, icon: '📢', title: 'رسالة من الأستاذ محمد المُرسي', text: announcement.text }] : [];
+  const all = loading || !signedIn ? [] : // visitors get no notifications at all
+     [...news, ...notificationsFor({ signedIn, isAdmin, requests, subscription: subscriptionError ? null : subscription })];
   // swiped away: saved with the read ones, marked "x:", so it stays removed on every device
   const items = all.filter((n) => !(record?.uid === uid && record.ids.includes(`x:${n.id}`)));
   const unread = seen ? items.filter((n) => !seen.includes(n.id)).length : 0;
@@ -120,7 +123,6 @@ export default function Notifications() {
   const [dhikr, setDhikr] = useState(null); // the last one, kept in the list; it never counts on the bell
   const [popup, setPopup] = useState(null); // { text, title, important }
   const turn = useRef(1); // place in the loop: 0 is the teacher's message, then the adhkar
-  const popped = useRef(new Set()); // notifications already shown as a pop-up since the site loaded
   const held = useRef(false); // a finger is on the pop-up: keep it there
   const dismiss = useRef(null);
 
@@ -128,12 +130,10 @@ export default function Notifications() {
   const feed = useRef({});
   feed.current = {
     open,
-    ready: started && !loading && (!signedIn || Boolean(seen)),
-    message: signedIn && announcement?.until > Date.now() && items.some((n) => n.id === announcement.id) ? announcement : null,
-    // waiting to pop up, for signed-in users: the teacher's message (on every load), then anything unread
-    pending: signedIn
-      ? items.filter((n) => !popped.current.has(`${uid}:${n.id}`) && (n.id === announcement?.id || !seen?.includes(n.id)))
-      : [],
+    ready: started && !loading && signedIn && Boolean(seen),
+    message: announcement?.until > Date.now() && items.some((n) => n.id === announcement.id) ? announcement : null,
+    // waiting to pop up: the teacher's message (on every load), then anything unread
+    pending: items.filter((n) => !popped.has(`${uid}:${n.id}`) && (n.id === announcement?.id || !seen?.includes(n.id))),
   };
 
   // One loop for all pop-ups: new notifications first, and when there are none, the adhkar.
@@ -155,16 +155,16 @@ export default function Notifications() {
     const tick = () => {
       const now = Date.now();
       const { open, ready, message, pending } = feed.current;
-      // the gate after sign-in, a window, the menu or the list would hide the pop-up
-      const covered = document.hidden || open || document.querySelector('.portal, dialog[open], .drawer.is-open');
+      // the gate after sign-in, a window or the list would hide the pop-up
+      const covered = document.hidden || open || document.querySelector('.portal, dialog[open]');
 
       if (covered) {
         // whatever was in the list has been seen there, so it does not pop up after closing it
         if (open) {
-          pending.forEach((n) => popped.current.add(`${uid}:${n.id}`));
+          pending.forEach((n) => popped.add(`${uid}:${n.id}`));
           noteAt = now + GAP_MS;
         } else if (showing?.id) {
-          popped.current.delete(showing.id); // hidden by something else: show it again
+          popped.delete(showing.id); // hidden by something else: show it again
         }
         dhikrAt &&= now + GAP_MS; // a full pause after closing, not a new one straight away
         showing = null;
@@ -176,14 +176,15 @@ export default function Notifications() {
         if (now >= showing.until && !held.current) hide(now);
         return;
       }
-      if (!ready) return;
+      // the side menu is for changing pages: what is showing runs its time, and nothing new starts
+      if (!ready || document.querySelector('.drawer.is-open')) return;
       dhikrAt ||= now + GAP_MS;
 
       const note = pending[0];
       if (note) {
         if (now < noteAt) return;
         const id = `${uid}:${note.id}`;
-        popped.current.add(id);
+        popped.add(id);
         showing = { until: now + SHOW_MS, id };
         const important = note.id === message?.id;
         setPopup({ id: note.id, title: important ? `📢 ${note.title}` : `${note.icon} ${note.title}`, text: note.text, important });
@@ -264,7 +265,7 @@ export default function Notifications() {
       {open && (
         <div id="notif-panel" className="notif-panel">
           <h2>الإشعارات</h2>
-          {dhikr && (
+          {signedIn && dhikr && (
             <ul>
               <li>
                 <span className="notif-icon" aria-hidden="true">📿</span>
