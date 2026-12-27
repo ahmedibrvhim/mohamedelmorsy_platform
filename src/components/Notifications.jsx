@@ -141,10 +141,7 @@ export default function Notifications() {
       </button>
 
       {popup && !open && (
-        <p className="dhikr-popup" role="status">
-          <span className="notif-icon" aria-hidden="true">📿</span>
-          <span>{dhikr.text}</span>
-        </p>
+        <p className="dhikr-popup" role="status">{dhikr.text}</p>
       )}
 
       {open && (
