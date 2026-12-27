@@ -64,7 +64,7 @@ export default function Notifications() {
     return () => window.removeEventListener('announcement', sent);
   }, []);
 
-  const [dhikr, setDhikr] = useState(null); // { text, unread }
+  const [dhikr, setDhikr] = useState(null); // the last one, kept in the list; it never counts on the bell
   const [popup, setPopup] = useState(null); // { text, important }
   const turn = useRef(0); // place in the loop: 0 is the important message, then the adhkar
   const latest = useRef(null);
@@ -86,7 +86,7 @@ export default function Notifications() {
         setPopup({ text: message.text, important: true });
       } else {
         const text = adhkar[place - 1];
-        setDhikr({ text, unread: true });
+        setDhikr(text);
         setPopup({ text });
       }
       timer = setTimeout(() => {
@@ -104,11 +104,6 @@ export default function Notifications() {
     }
     return () => clearTimeout(timer);
   }, [announcement?.id]);
-
-  // seeing the list reads the dhikr too
-  useEffect(() => {
-    if (open && dhikr?.unread) setDhikr({ ...dhikr, unread: false });
-  }, [open, dhikr]);
 
   // until this account's list arrives, show no number rather than a wrong one
   const seen = !loading && record && record.uid === uid ? record.ids : null;
@@ -129,8 +124,6 @@ export default function Notifications() {
       });
     return () => { current = false; };
   }, [loading, uid]);
-
-  const count = unread + (dhikr?.unread ? 1 : 0);
 
   // opening the list counts as reading it
   useEffect(() => {
@@ -168,12 +161,12 @@ export default function Notifications() {
         type="button"
         className="icon-btn"
         onClick={() => setOpen((v) => !v)}
-        aria-label={count ? `الإشعارات، ${count} جديد` : 'الإشعارات'}
+        aria-label={unread ? `الإشعارات، ${unread} جديد` : 'الإشعارات'}
         aria-expanded={open}
         aria-controls="notif-panel"
       >
         <Icon name="bell" />
-        {count > 0 && <span className="notif-badge" aria-hidden="true">{count.toLocaleString('ar-EG')}</span>}
+        {unread > 0 && <span className="notif-badge" aria-hidden="true">{unread.toLocaleString('ar-EG')}</span>}
       </button>
 
       {!open && popup && (
@@ -190,7 +183,7 @@ export default function Notifications() {
             <ul>
               <li>
                 <span className="notif-icon" aria-hidden="true">📿</span>
-                <div><strong>{dhikr.text}</strong></div>
+                <div><strong>{dhikr}</strong></div>
               </li>
             </ul>
           )}
