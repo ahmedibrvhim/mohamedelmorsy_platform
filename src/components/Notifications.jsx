@@ -112,7 +112,7 @@ export default function Notifications() {
 
   // until this account's list arrives, show no number rather than a wrong one
   const seen = !loading && record && record.uid === uid ? record.ids : null;
-  const news = announcement ? [{ id: announcement.id, icon: '📢', title: 'تنبيه مهم', text: announcement.text }] : [];
+  const news = announcement ? [{ id: announcement.id, icon: '📢', title: 'رسالة من الأستاذ محمد المُرسي', text: announcement.text }] : [];
   const items = loading ? [] : [...news, ...notificationsFor({ signedIn, isAdmin, requests, subscription: subscriptionError ? null : subscription })];
   const unread = seen ? items.filter((n) => !seen.includes(n.id)).length : 0;
 
@@ -178,6 +178,7 @@ export default function Notifications() {
 
       {!open && popup && (
         <div className={popup.important ? 'dhikr-popup is-important' : 'dhikr-popup'} role={popup.important ? 'alert' : 'status'}>
+          {popup.important && <strong>📢 رسالة من الأستاذ محمد المُرسي</strong>}
           {popup.text}
         </div>
       )}
