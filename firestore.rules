@@ -24,6 +24,16 @@ service cloud.firestore {
           && !(resource.data.status == 'active' && resource.data.paidUntil > request.time)));
       allow delete: if request.auth != null && isTeacher();
     }
+    // the teacher's message to everyone: anyone reads it, only the teacher writes it
+    match /site/announcement {
+      allow read: if true;
+      allow create, update: if request.auth != null && isTeacher()
+        && request.resource.data.keys().hasOnly(['text', 'sentAt'])
+        && request.resource.data.text is string && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 300
+        && request.resource.data.sentAt == request.time;
+      allow delete: if request.auth != null && isTeacher();
+    }
     match /users/{uid} {
       // a student: four-word name, 11-digit mobile that is also the code, governorate and city
       function validStudent(data) {

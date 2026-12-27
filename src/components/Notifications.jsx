@@ -6,6 +6,9 @@ import Icon from './Icon.jsx';
 import { useAuth } from '../auth.jsx';
 import { notificationsFor } from '../notifications.js';
 import { EVERY_MS, adhkar } from '../adhkar.js';
+import { liveAnnouncement } from '../announcement.js';
+
+const POPUP_MS = 45 * 1000; // how long a pop-up stays, unless it is closed
 
 // What was read belongs to the account: it is saved in reads/{uid}, so it follows the user to any device.
 // This browser keeps a copy too, for guests and for when the database cannot be reached.
@@ -50,6 +53,28 @@ export default function Notifications() {
     return () => { current = false; };
   }, [loading, signedIn, isAdmin, key, returns, open]);
 
+  // the teacher's message: read on every load, page change, return to the site and opening of the list
+  const [announcement, setAnnouncement] = useState(null);
+  const [important, setImportant] = useState(false);
+
+  useEffect(() => {
+    liveAnnouncement().then(setAnnouncement).catch(console.error);
+  }, [key, returns, open]);
+
+  useEffect(() => {
+    const sent = () => setReturns((n) => n + 1);
+    window.addEventListener('announcement', sent);
+    return () => window.removeEventListener('announcement', sent);
+  }, []);
+
+  // it pops up once on every load, and again if the teacher sends a new one
+  useEffect(() => {
+    if (!announcement) return setImportant(false);
+    setImportant(true);
+    const timer = setTimeout(() => setImportant(false), POPUP_MS);
+    return () => clearTimeout(timer);
+  }, [announcement?.id]);
+
   const [dhikr, setDhikr] = useState(null); // { text, unread }
   const [popup, setPopup] = useState(false);
   const next = useRef(0);
@@ -62,7 +87,7 @@ export default function Notifications() {
       setDhikr({ text: adhkar[next.current++ % adhkar.length], unread: true });
       setPopup(true);
       clearTimeout(hide);
-      hide = setTimeout(() => setPopup(false), 6000);
+      hide = setTimeout(() => setPopup(false), POPUP_MS);
     }, EVERY_MS);
     return () => {
       clearInterval(timer);
@@ -77,7 +102,8 @@ export default function Notifications() {
 
   // until this account's list arrives, show no number rather than a wrong one
   const seen = !loading && record && record.uid === uid ? record.ids : null;
-  const items = loading ? [] : notificationsFor({ signedIn, isAdmin, requests, subscription: subscriptionError ? null : subscription });
+  const news = announcement ? [{ id: announcement.id, icon: '📢', title: 'تنبيه مهم', text: announcement.text }] : [];
+  const items = loading ? [] : [...news, ...notificationsFor({ signedIn, isAdmin, requests, subscription: subscriptionError ? null : subscription })];
   const unread = seen ? items.filter((n) => !seen.includes(n.id)).length : 0;
 
   useEffect(() => {
@@ -140,8 +166,16 @@ export default function Notifications() {
         {count > 0 && <span className="notif-badge" aria-hidden="true">{count.toLocaleString('ar-EG')}</span>}
       </button>
 
-      {popup && !open && (
-        <p className="dhikr-popup" role="status">{dhikr.text}</p>
+      {!open && important && announcement ? (
+        <div className="dhikr-popup is-important" role="alert">
+          <div><small>تنبيه مهم</small>{announcement.text}</div>
+          <button type="button" onClick={() => setImportant(false)} aria-label="إغلاق">×</button>
+        </div>
+      ) : !open && popup && (
+        <div className="dhikr-popup" role="status">
+          <div>{dhikr.text}</div>
+          <button type="button" onClick={() => setPopup(false)} aria-label="إغلاق">×</button>
+        </div>
       )}
 
       {open && (

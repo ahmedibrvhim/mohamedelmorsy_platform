@@ -5,6 +5,7 @@ import { db } from '../firebase.js';
 import { useAuth } from '../auth.jsx';
 import { levels, subjects } from '../levels.js';
 import Icon from '../components/Icon.jsx';
+import AnnouncementForm from '../components/AnnouncementForm.jsx';
 import { METHODS, formatDate, oneMonthAfter, statusOf } from '../subscription.js';
 
 const statuses = { pending: 'في انتظار التأكيد', active: 'مشترك', expired: 'انتهى الاشتراك', rejected: 'مرفوض', none: 'لم يدفع' };
@@ -177,6 +178,7 @@ export default function Students() {
           {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
       </div>
+      <AnnouncementForm />
       {waiting > 0 && (
         <button type="button" className="waiting" onClick={() => setStatus(status === 'pending' ? '' : 'pending')}>
           {status === 'pending' ? 'عرض كل الطلاب' : `⏳ طلبات دفع في انتظارك: ${waiting}`}
