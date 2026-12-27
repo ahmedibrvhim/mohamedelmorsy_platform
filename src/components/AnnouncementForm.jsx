@@ -38,6 +38,7 @@ export default function AnnouncementForm() {
 
   return (
     <form className="announce" onSubmit={send}>
+      <h2>الإشعارات</h2>
       <label className="field">
         إشعار مهم لكل الطلاب (يختفي بعد يوم)
         <textarea rows={3} maxLength={300} value={text} onChange={(e) => { setText(e.target.value); setMessage(''); }} />

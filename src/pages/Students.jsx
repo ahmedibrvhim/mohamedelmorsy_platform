@@ -168,6 +168,7 @@ export default function Students() {
 
   return (
     <section className="students">
+      <AnnouncementForm />
       <h1>طلابي {list && <span>({shown.length})</span>}</h1>
       <div className="filters">
         <input type="search" aria-label="بحث" placeholder="ابحث بالاسم أو الكود" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -178,7 +179,6 @@ export default function Students() {
           {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
       </div>
-      <AnnouncementForm />
       {waiting > 0 && (
         <button type="button" className="waiting" onClick={() => setStatus(status === 'pending' ? '' : 'pending')}>
           {status === 'pending' ? 'عرض كل الطلاب' : `⏳ طلبات دفع في انتظارك: ${waiting}`}
