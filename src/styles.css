@@ -961,25 +961,23 @@ html, body { height: 100%; overflow: hidden; }
 .user-card:not(.is-admin) .user-details dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .user-card:not(.is-admin) .login-btn { min-height: 38px; padding-block: 4px; font-size: 0.9rem; }
 
-/* ── The dhikr that appears under the navbar every minute ── */
-.dhikr-popup { position: absolute; top: calc(100% + 10px); inset-inline: 0; display: flex; align-items: center; justify-content: center; gap: 10px; width: fit-content; max-width: 100%; margin-inline: auto; padding: 10px 20px; border: 1px solid rgba(var(--glow-light), 0.55); border-radius: 999px; background: var(--navy); box-shadow: 0 12px 30px rgba(var(--glow), 0.4); font-weight: 700; text-align: center; pointer-events: none; animation: rise 0.4s ease-out both; }
+/* ── The pop-ups under the navbar: text only, as wide as the text, wrapping to more rows when long.
+   They float over the page, so nothing moves, and presses pass through them. ── */
+.dhikr-popup { position: absolute; top: calc(100% + 10px); inset-inline: 0; width: fit-content; max-width: min(100%, 36em); margin-inline: auto; padding: 8px 20px; border: 1px solid rgba(var(--glow-light), 0.55); border-radius: 24px; background: var(--navy); box-shadow: 0 12px 30px rgba(var(--glow), 0.4); direction: rtl; font-weight: 700; line-height: 1.7; text-align: center; white-space: pre-line; overflow-wrap: anywhere; pointer-events: none; animation: rise 0.4s ease-out both; }
+.dhikr-popup.is-important { border: 2px solid var(--blue-light); box-shadow: 0 12px 34px rgba(var(--glow), 0.45); }
+/* big screens and touch boards */
+@media (min-width: 1600px) and (min-height: 800px) { .dhikr-popup { padding: 12px 30px; border-radius: 32px; font-size: 1.35rem; } }
 
 /* ── Emoji and Arabic text: the emoji sits on the left, after the text, in a circle ── */
 .notif-panel li { align-items: center; direction: rtl; }
 .notif-panel li > div { min-width: 0; line-height: 1.7; text-align: right; }
 .notif-icon { order: 1; flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: rgba(var(--glow), 0.22); font-size: 1.35rem; line-height: 1; }
-.dhikr-popup { direction: rtl; padding: 8px 20px; border-radius: 30px; line-height: 1.7; }
 
 /* ── Details that cannot be changed after the first save ── */
 .field input:disabled, .field select:disabled { opacity: 0.55; cursor: not-allowed; }
 .locked-note { color: var(--muted); font-size: 0.9rem; text-align: center; }
 
-/* ── The teacher's message to everyone, and the pop-ups ── */
-.dhikr-popup { pointer-events: auto; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 20px; }
-.dhikr-popup > div { min-width: 0; overflow-wrap: anywhere; white-space: pre-line; max-height: 40svh; overflow-y: auto; }
-.dhikr-popup small { display: block; color: var(--blue-light); font-size: 0.85rem; }
-.dhikr-popup button { order: -1; flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--line); color: var(--text); font-size: 1.2rem; line-height: 1; cursor: pointer; }
-.dhikr-popup.is-important { border: 2px solid var(--blue-light); box-shadow: 0 12px 34px rgba(var(--glow), 0.45); }
+/* ── The teacher's message to everyone ── */
 .announce { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
 .announce textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--black); color: var(--text); font: 16px/1.8 'Cairo', system-ui, sans-serif; resize: vertical; }
 .announce textarea:focus-visible { outline: 3px solid var(--blue-light); }

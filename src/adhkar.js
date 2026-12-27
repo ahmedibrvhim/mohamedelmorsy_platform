@@ -1,5 +1,8 @@
-// Shown one after another, one every minute. Add or remove lines as you like.
-export const EVERY_MS = 60 * 1000;
+// The pop-ups take turns: the teacher's important message (when there is one), then these lines.
+export const SHOW_MS = 5 * 1000; // how long each pop-up stays
+export const GAP_MS = 30 * 1000; // the pause between one pop-up and the next
+
+// Add or remove lines as you like.
 
 export const adhkar = [
   'صلِّ على النبي ﷺ',

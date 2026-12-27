@@ -5,10 +5,8 @@ import { auth, db } from '../firebase.js';
 import Icon from './Icon.jsx';
 import { useAuth } from '../auth.jsx';
 import { notificationsFor } from '../notifications.js';
-import { EVERY_MS, adhkar } from '../adhkar.js';
+import { GAP_MS, SHOW_MS, adhkar } from '../adhkar.js';
 import { liveAnnouncement } from '../announcement.js';
-
-const POPUP_MS = 45 * 1000; // how long a pop-up stays, unless it is closed
 
 // What was read belongs to the account: it is saved in reads/{uid}, so it follows the user to any device.
 // This browser keeps a copy too, for guests and for when the database cannot be reached.
@@ -55,7 +53,6 @@ export default function Notifications() {
 
   // the teacher's message: read on every load, page change, return to the site and opening of the list
   const [announcement, setAnnouncement] = useState(null);
-  const [important, setImportant] = useState(false);
 
   useEffect(() => {
     liveAnnouncement().then(setAnnouncement).catch(console.error);
@@ -67,33 +64,46 @@ export default function Notifications() {
     return () => window.removeEventListener('announcement', sent);
   }, []);
 
-  // it pops up once on every load, and again if the teacher sends a new one
+  const [dhikr, setDhikr] = useState(null); // { text, unread }
+  const [popup, setPopup] = useState(null); // { text, important }
+  const turn = useRef(0); // place in the loop: 0 is the important message, then the adhkar
+  const latest = useRef(null);
+  latest.current = announcement;
+
+  // One loop for all pop-ups, so two never show together. A new important message goes first.
   useEffect(() => {
-    if (!announcement) return setImportant(false);
-    setImportant(true);
-    const timer = setTimeout(() => setImportant(false), POPUP_MS);
+    let timer;
+    const step = () => {
+      if (document.hidden) {
+        timer = setTimeout(step, GAP_MS);
+        return;
+      }
+      const message = latest.current?.until > Date.now() ? latest.current : null;
+      let place = turn.current % (adhkar.length + 1);
+      if (place === 0 && !message) place = 1;
+      turn.current = place + 1;
+      if (place === 0) {
+        setPopup({ text: message.text, important: true });
+      } else {
+        const text = adhkar[place - 1];
+        setDhikr({ text, unread: true });
+        setPopup({ text });
+      }
+      timer = setTimeout(() => {
+        setPopup(null);
+        timer = setTimeout(step, GAP_MS);
+      }, SHOW_MS);
+    };
+
+    setPopup(null);
+    if (latest.current) {
+      turn.current = 0;
+      step();
+    } else {
+      timer = setTimeout(step, GAP_MS);
+    }
     return () => clearTimeout(timer);
   }, [announcement?.id]);
-
-  const [dhikr, setDhikr] = useState(null); // { text, unread }
-  const [popup, setPopup] = useState(false);
-  const next = useRef(0);
-
-  // a new dhikr every minute while the site is in front; it is not saved in the database
-  useEffect(() => {
-    let hide;
-    const timer = setInterval(() => {
-      if (document.hidden) return;
-      setDhikr({ text: adhkar[next.current++ % adhkar.length], unread: true });
-      setPopup(true);
-      clearTimeout(hide);
-      hide = setTimeout(() => setPopup(false), POPUP_MS);
-    }, EVERY_MS);
-    return () => {
-      clearInterval(timer);
-      clearTimeout(hide);
-    };
-  }, []);
 
   // seeing the list reads the dhikr too
   useEffect(() => {
@@ -166,15 +176,9 @@ export default function Notifications() {
         {count > 0 && <span className="notif-badge" aria-hidden="true">{count.toLocaleString('ar-EG')}</span>}
       </button>
 
-      {!open && important && announcement ? (
-        <div className="dhikr-popup is-important" role="alert">
-          <div><small>تنبيه مهم</small>{announcement.text}</div>
-          <button type="button" onClick={() => setImportant(false)} aria-label="إغلاق">×</button>
-        </div>
-      ) : !open && popup && (
-        <div className="dhikr-popup" role="status">
-          <div>{dhikr.text}</div>
-          <button type="button" onClick={() => setPopup(false)} aria-label="إغلاق">×</button>
+      {!open && popup && (
+        <div className={popup.important ? 'dhikr-popup is-important' : 'dhikr-popup'} role={popup.important ? 'alert' : 'status'}>
+          {popup.text}
         </div>
       )}
 
