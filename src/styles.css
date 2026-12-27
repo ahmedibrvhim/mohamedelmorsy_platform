@@ -976,20 +976,10 @@ html, body { height: 100%; overflow: hidden; }
 
 /* ── Changing sentences at the top of the journey page ── */
 .journey-wrap { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
-.ticker { display: grid; place-items: center; width: min(720px, 100%); min-height: 84px; padding: 14px 18px; border-radius: 24px; background: var(--button); color: #fff; box-shadow: 0 12px 30px rgba(var(--glow), 0.4); text-align: center; overflow: hidden; }
-.ticker p { font: 700 clamp(1.1rem, 4.8vw, 1.5rem)/1.8 'El Messiri', 'Cairo', sans-serif; overflow-wrap: anywhere; animation: ticker-in 0.7s ease-out both; }
+.ticker { width: min(720px, 100%); padding: 4px 8px; text-align: center; }
+.ticker p { font-weight: 700; font-size: 1.1rem; line-height: 1.8; overflow-wrap: anywhere; animation: ticker-in 0.7s ease-out both; }
 @keyframes ticker-in { from { opacity: 0; transform: translateY(16px); } }
 @media (prefers-reduced-motion: reduce) { .ticker p { animation: none; } }
 .ticker-editor { display: flex; flex-direction: column; gap: 10px; width: min(720px, 100%); padding: 16px; border: 2px dashed var(--line); border-radius: 22px; background: var(--surface); text-align: center; }
 .ticker-editor textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--black); color: var(--text); font: 16px/1.8 'Cairo', system-ui, sans-serif; resize: vertical; }
 .ticker-editor textarea:focus-visible { outline: 3px solid var(--blue-light); }
-
-/* ── The banner: as wide as the screen, shaped like a big raised button ── */
-.journey-wrap > .ticker { position: relative; isolation: isolate; flex: none; width: calc(100vw - 40px); min-height: clamp(104px, 16vh, 230px); margin-bottom: 10px; padding: 18px clamp(18px, 5vw, 80px); border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 999px; background: linear-gradient(180deg, #4d96ff 0%, #2568e8 48%, #1746b5 100%); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35), inset 0 -6px 14px rgba(0, 0, 0, 0.22), 0 9px 0 #0e2d78, 0 20px 40px rgba(var(--glow), 0.55); }
-/* gloss on the top half, and a light that sweeps across */
-.journey-wrap > .ticker::before { content: ''; position: absolute; z-index: -1; inset: 6px 4% 52%; border-radius: 999px; background: linear-gradient(rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0.04)); }
-.journey-wrap > .ticker::after { content: ''; position: absolute; z-index: -1; top: 0; bottom: 0; left: -30%; width: 22%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent); animation: ticker-shine 4.5s ease-in-out infinite; }
-.journey-wrap > .ticker p { font-size: clamp(1.25rem, 3.4vw, 3rem); text-shadow: 0 3px 8px rgba(0, 0, 0, 0.35); }
-@keyframes ticker-shine { 0%, 55% { left: -30%; } 100% { left: 130%; } }
-@media (max-width: 600px) { .journey-wrap > .ticker { width: calc(100vw - 28px); border-radius: 34px; } }
-@media (prefers-reduced-motion: reduce) { .journey-wrap > .ticker::after { display: none; } }
