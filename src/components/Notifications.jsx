@@ -159,8 +159,14 @@ export default function Notifications() {
       const covered = document.hidden || open || document.querySelector('.portal, dialog[open], .drawer.is-open');
 
       if (covered) {
-        if (!showing) return;
-        if (showing.id) popped.current.delete(showing.id); // it was not really seen: show it again
+        // whatever was in the list has been seen there, so it does not pop up after closing it
+        if (open) {
+          pending.forEach((n) => popped.current.add(`${uid}:${n.id}`));
+          noteAt = now + GAP_MS;
+        } else if (showing?.id) {
+          popped.current.delete(showing.id); // hidden by something else: show it again
+        }
+        dhikrAt &&= now + GAP_MS; // a full pause after closing, not a new one straight away
         showing = null;
         held.current = false;
         setPopup(null);
