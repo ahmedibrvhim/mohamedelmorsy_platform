@@ -50,7 +50,7 @@ const Navbar = forwardRef(function Navbar({ open, onMenu }, menuRef) {
               <Avatar />
               <span className="user-info">
                 <strong>{shortName(name)}</strong>
-                <small>{isAdmin ? 'المعلم - مدير المنصة' : profile?.subject ? `${profile.level} - ${profile.subject}` : 'أكمل بياناتك'}</small>
+                <small>{isAdmin ? 'المعلم - مدير المنصة' : profile?.level || 'أكمل بياناتك'}</small>
               </span>
             </button>
           )}
