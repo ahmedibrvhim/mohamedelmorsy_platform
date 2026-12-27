@@ -9,6 +9,9 @@ import FullscreenButton from './FullscreenButton.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import { useAuth } from '../auth.jsx';
 
+// the first two names; "عبد الرحمن" and "أبو بكر" count as one name each
+const shortName = (full) => full.match(/(?:(?:عبد|أبو|ابو) )?\S+/g)?.slice(0, 2).join(' ') || full;
+
 const Navbar = forwardRef(function Navbar({ open, onMenu }, menuRef) {
   const { loading, signedIn, name, profile, isAdmin, openProfile, logout } = useAuth();
 
@@ -46,7 +49,7 @@ const Navbar = forwardRef(function Navbar({ open, onMenu }, menuRef) {
             <button type="button" className={isAdmin ? 'user-chip is-admin' : 'user-chip'} onClick={openProfile} title="تعديل الملف الشخصي">
               <Avatar />
               <span className="user-info">
-                <strong>{name}</strong>
+                <strong>{shortName(name)}</strong>
                 <small>{isAdmin ? 'المعلم - مدير المنصة' : profile?.subject ? `${profile.level} - ${profile.subject}` : 'أكمل بياناتك'}</small>
               </span>
             </button>
