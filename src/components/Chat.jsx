@@ -268,10 +268,14 @@ function Panel({ title, onClose, onBack, onDelete, onBlock, blocked, children })
       <header>
         {onBack && <button type="button" className="icon-btn" onClick={onBack} aria-label="رجوع"><Icon name="back" /></button>}
         <h2 dir="auto">{title}</h2>
-        {onBlock && <button type="button" className={blocked ? 'icon-btn is-blocking' : 'icon-btn'} onClick={onBlock} aria-label={blocked ? 'إلغاء حظر الطالب' : 'حظر الطالب'}><Icon name="ban" /></button>}
-        {onDelete && <button type="button" className="icon-btn" onClick={onDelete} aria-label="حذف المحادثة"><Icon name="trash" /></button>}
         <button type="button" className="icon-btn" onClick={onClose} aria-label="إغلاق"><Icon name="close" /></button>
       </header>
+      {onDelete && (
+        <div className="chat-tools">
+          {onBlock && <button type="button" className={blocked ? 'is-blocking' : ''} onClick={onBlock}><Icon name="ban" />{blocked ? 'إلغاء الحظر' : 'حظر الطالب'}</button>}
+          <button type="button" onClick={onDelete}><Icon name="trash" />حذف المحادثة</button>
+        </div>
+      )}
       {children}
     </dialog>
   );

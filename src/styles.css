@@ -1057,4 +1057,10 @@ html, body { height: 100%; overflow: hidden; }
 .chat-confirm .is-yes { background: #b3261e; border-color: #b3261e; color: #fff; }
 .chat-confirm span { flex: 1 1 100%; color: var(--danger); }
 .chat-blocked { padding: 10px 12px; color: var(--danger); text-align: center; font-weight: 600; }
-.chat-panel .icon-btn.is-blocking { background: #b3261e; color: #fff; }
+/* the whole name is shown: a long one takes a second line */
+.chat-panel header h2 { overflow: visible; white-space: normal; overflow-wrap: anywhere; font-size: 1.05rem; line-height: 1.6; }
+.chat-panel header .icon-btn { flex: none; width: 40px; height: 40px; }
+.chat-tools { display: flex; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.chat-tools button { display: flex; flex: 1; align-items: center; justify-content: center; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: none; color: inherit; font: 600 0.85rem 'Cairo', system-ui, sans-serif; cursor: pointer; }
+.chat-tools .icon { width: 18px; height: 18px; }
+.chat-tools .is-blocking { background: #b3261e; border-color: #b3261e; color: #fff; }
