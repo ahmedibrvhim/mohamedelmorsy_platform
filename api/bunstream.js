@@ -67,13 +67,17 @@ export default async function handler(req, res) {
       const video = await read(`lessons/${lessonId}/videos/${videoId}`);
       if (!video.ok) return reply(403, { message: 'هذا الفيديو غير متاح لك.' });
       const uuid = (await video.json()).fields.uuid.stringValue;
-      const profile = await (await read(`users/${user.localId}`)).json();
-      const sid = profile.fields?.phone?.stringValue || user.email;
-      const secret = process.env.BUNSTREAM_SIGNING_SECRET;
-      if (!secret) throw new Error('BUNSTREAM_SIGNING_SECRET is missing');
-      const exp = Math.floor(Date.now() / 1000) + 4 * 3600;
-      const sig = createHmac('sha256', secret).update(`${sid}|${uuid}|${exp}`).digest('hex');
-      const url = `https://play.bunstream.net/embed/${encodeURIComponent(uuid)}?${new URLSearchParams({ sid, exp, sig })}`;
+      let url = `https://play.bunstream.net/embed/${encodeURIComponent(uuid)}`;
+      // the teacher watches with no number on the video; students get theirs, signed
+      if (!(user.emailVerified && ADMIN_EMAILS.includes(user.email))) {
+        const profile = await (await read(`users/${user.localId}`)).json();
+        const sid = profile.fields?.phone?.stringValue || user.email;
+        const secret = process.env.BUNSTREAM_SIGNING_SECRET;
+        if (!secret) throw new Error('BUNSTREAM_SIGNING_SECRET is missing');
+        const exp = Math.floor(Date.now() / 1000) + 4 * 3600;
+        const sig = createHmac('sha256', secret).update(`${sid}|${uuid}|${exp}`).digest('hex');
+        url += `?${new URLSearchParams({ sid, exp, sig })}`;
+      }
       return reply(200, { url });
     }
     return reply(400, {});
