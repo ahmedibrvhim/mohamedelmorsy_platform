@@ -10,6 +10,8 @@ const paths = {
   shrink: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5',
   menu: 'M4 7h16M4 12h16M4 17h16',
   close: 'M6 6l12 12M18 6 6 18',
+  chat: 'M4 5h16v11H10l-5 4v-4H4ZM8 9h8M8 12h5',
+  send: 'M20 12 4 4l3 8-3 8ZM7 12h13',
   back: 'M10 6l6 6-6 6M16 12H4M20 4v16',
 };
 

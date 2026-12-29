@@ -1,0 +1,279 @@
+import { useEffect, useRef, useState } from 'react';
+import { auth } from '../firebase.js';
+import { useAuth } from '../auth.jsx';
+import Icon from './Icon.jsx';
+import { CHECK_MS, LINGER_MS, MAX_TEXT, remember, unreadCount } from '../chat.js';
+
+const loadLive = () => import('../chat.live.js');
+const TEACHER = 'الأستاذ محمد المُرسي';
+const STARTERS = ['عندي سؤال في الدرس', 'ممكن توضيح للواجب؟', 'عندي مشكلة في الاشتراك'];
+const touch = () => window.matchMedia('(pointer: coarse)').matches;
+
+const day = (at) => new Date(at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
+const time = (at) => new Date(at).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' });
+
+function useVisible() {
+  const [visible, setVisible] = useState(!document.hidden);
+  useEffect(() => {
+    const change = () => setVisible(!document.hidden);
+    document.addEventListener('visibilitychange', change);
+    return () => document.removeEventListener('visibilitychange', change);
+  }, []);
+  return visible;
+}
+
+// true while wanted, and for a short while after, so quick closing and reopening costs no reads
+function useLinger(wanted) {
+  const [on, setOn] = useState(wanted);
+  useEffect(() => {
+    if (wanted) return setOn(true);
+    const timer = setTimeout(() => setOn(false), LINGER_MS);
+    return () => clearTimeout(timer);
+  }, [wanted]);
+  return on;
+}
+
+// Listens while `live`. data: undefined = loading.
+function useLive(live, watch) {
+  const [data, setData] = useState(undefined);
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
+  useEffect(() => {
+    if (!live) return;
+    let stop;
+    let gone = false;
+    const fail = (e) => { console.error(e); setFailed(true); };
+    setFailed(false);
+    loadLive().then((api) => { if (!gone) stop = watch(api, setData, fail); }).catch(fail);
+    return () => { gone = true; stop?.(); };
+  }, [live, tries]);
+  return { data, failed, retry: () => setTries((n) => n + 1) };
+}
+
+// Messages and the writing box, the same for both sides.
+function Thread({ id, chat, me, extra, hints }) {
+  const draftKey = `chat-draft:${id}`;
+  const [text, setText] = useState(() => { try { return sessionStorage.getItem(draftKey) || ''; } catch { return ''; } });
+  const [error, setError] = useState('');
+  const last = useRef(0);
+  const list = useRef(null);
+  const messages = chat?.messages || [];
+  const tail = messages[messages.length - 1];
+  const seen = chat && !(me === 'student' ? chat.teacherUnread : chat.studentUnread);
+
+  useEffect(() => {
+    try { sessionStorage.setItem(draftKey, text); } catch { /* storage blocked */ }
+  }, [text]);
+
+  // newest message in view
+  useEffect(() => {
+    list.current.scrollTop = list.current.scrollHeight;
+  }, [messages.length]);
+
+  async function submit(value = text) {
+    const body = value.trim();
+    // the rules refuse a student's messages sent less than a second apart
+    if (!body || chat === undefined || Date.now() - last.current < 1500) return;
+    last.current = Date.now();
+    setText('');
+    setError('');
+    try {
+      const api = await loadLive();
+      // not awaited before showing: the message appears at once, marked "sending"
+      await api.send(id, messages, { from: me, text: body, at: Date.now() }, extra(api));
+    } catch (e) {
+      console.error(e);
+      setText((now) => now || body);
+      setError('لم تُرسل الرسالة. تأكد من الإنترنت وحاول مرة أخرى.');
+    }
+  }
+
+  return (
+    <>
+      <ol className="chat-list" ref={list} aria-live="polite">
+        {chat === undefined && <li className="chat-empty">جارٍ التحميل…</li>}
+        {chat !== undefined && messages.length === 0 && <li className="chat-empty">اكتب سؤالك، والمستر هيرد عليك هنا.</li>}
+        {messages.map((m, i) => (
+          <li key={`${m.at}-${m.from}`} className={m.from === me ? 'is-mine' : ''}>
+            {(i === 0 || day(m.at) !== day(messages[i - 1].at)) && <span className="chat-day">{day(m.at)}</span>}
+            <p dir="auto">{m.text}</p>
+            <small>{time(m.at)}</small>
+          </li>
+        ))}
+        {tail?.from === me && (chat.pending
+          ? <li className="chat-state">جارٍ الإرسال…</li>
+          : seen && <li className="chat-state">{me === 'student' ? 'المستر شاف رسالتك' : 'الطالب شاف ردك'}</li>)}
+      </ol>
+      {hints && chat !== undefined && messages.length === 0 && (
+        <div className="chat-hints">
+          {STARTERS.map((s) => <button key={s} type="button" onClick={() => setText(s)}>{s}</button>)}
+        </div>
+      )}
+      {error && <p className="chat-error" role="alert">{error}</p>}
+      <div className="chat-write">
+        <textarea
+          rows="1"
+          maxLength={MAX_TEXT}
+          value={text}
+          aria-label="رسالتك"
+          placeholder="اكتب رسالتك"
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            // computers: Enter sends, Shift+Enter is a new line. Phones use the send button.
+            if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || touch()) return;
+            e.preventDefault();
+            submit();
+          }}
+        />
+        <button type="button" className="chat-send" onClick={() => submit()} disabled={!text.trim() || chat === undefined} aria-label="إرسال">
+          <Icon name="send" />
+        </button>
+      </div>
+    </>
+  );
+}
+
+function Failed({ retry }) {
+  return (
+    <div className="chat-empty" role="alert">
+      <p>تعذّر تحميل المحادثة. تأكد من الإنترنت.</p>
+      <button type="button" className="text-btn" onClick={retry}>حاول مرة أخرى</button>
+    </div>
+  );
+}
+
+// The frame: a corner window on computers, the whole visible screen on phones.
+// It is a <dialog> so viewport.js leaves its typing box alone, and pop-ups wait while it is open.
+function Panel({ title, onClose, onBack, children }) {
+  const box = useRef(null);
+
+  // stay inside the part of the screen the phone keyboard leaves visible
+  useEffect(() => {
+    const view = window.visualViewport;
+    box.current.focus({ preventScroll: true });
+    if (!view) return;
+    const fit = () => {
+      box.current.style.setProperty('--chat-top', `${view.offsetTop}px`);
+      box.current.style.setProperty('--chat-height', `${view.height}px`);
+    };
+    fit();
+    view.addEventListener('resize', fit);
+    view.addEventListener('scroll', fit);
+    return () => {
+      view.removeEventListener('resize', fit);
+      view.removeEventListener('scroll', fit);
+    };
+  }, []);
+
+  return (
+    <dialog open ref={box} tabIndex={-1} className="chat-panel" aria-label={title} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+      <header>
+        {onBack && <button type="button" className="icon-btn" onClick={onBack} aria-label="رجوع"><Icon name="back" /></button>}
+        <h2 dir="auto">{title}</h2>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label="إغلاق"><Icon name="close" /></button>
+      </header>
+      {children}
+    </dialog>
+  );
+}
+
+function Launcher({ count, onClick }) {
+  return (
+    <button type="button" className="chat-launch" onClick={onClick} aria-label={count ? `المحادثة، ${count} جديد` : 'المحادثة'}>
+      <Icon name="chat" />
+      {count > 0 && <span className="notif-badge">{count.toLocaleString('ar-EG')}</span>}
+    </button>
+  );
+}
+
+// The closed button's number: looked up on arrival, on returning to the site and every few minutes.
+function useBadge(uid, isAdmin, live, visible) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (live || !visible) return; // a live chat already knows
+    let current = true;
+    const look = () => unreadCount(uid, isAdmin).then((n) => current && setCount(n)).catch(console.error);
+    look();
+    const timer = setInterval(look, CHECK_MS);
+    return () => { current = false; clearInterval(timer); };
+  }, [uid, isAdmin, live, visible]);
+  return [count, setCount];
+}
+
+function StudentChat({ uid, profile }) {
+  const [open, setOpen] = useState(false);
+  const visible = useVisible();
+  const live = useLinger(open && visible);
+  const { data: chat, failed, retry } = useLive(live, (api, next, fail) => api.watchChat(uid, next, fail));
+  const [count, setCount] = useBadge(uid, false, live, visible);
+
+  useEffect(() => {
+    if (!live || chat === undefined) return;
+    const unread = Boolean(chat?.studentUnread);
+    const reading = open && visible;
+    setCount(unread && !reading ? 1 : 0);
+    remember(uid, unread && !reading ? 1 : 0);
+    if (unread && reading) loadLive().then((api) => api.markRead(uid, 'studentUnread')).catch(console.error);
+  }, [live, open, visible, chat]);
+
+  if (!open) return <Launcher count={count} onClick={() => setOpen(true)} />;
+  return (
+    <Panel title={TEACHER} onClose={() => setOpen(false)}>
+      {failed ? <Failed retry={retry} /> : <Thread id={uid} chat={chat} me="student" hints extra={(api) => api.studentFields(profile)} />}
+    </Panel>
+  );
+}
+
+function TeacherChat({ uid }) {
+  const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState(null); // the student whose conversation is open
+  const visible = useVisible();
+  const live = useLinger(open && visible);
+  const { data: inbox, failed, retry } = useLive(live, (api, next, fail) => api.watchInbox(next, fail));
+  const [count, setCount] = useBadge(uid, true, live, visible);
+  const chat = inbox?.find((c) => c.id === picked);
+
+  useEffect(() => {
+    if (!live || !inbox) return;
+    const waiting = inbox.filter((c) => c.teacherUnread).length;
+    setCount(waiting);
+    remember(uid, waiting);
+  }, [live, inbox]);
+
+  // opening a conversation counts as seeing it
+  useEffect(() => {
+    if (open && visible && chat?.teacherUnread) loadLive().then((api) => api.markRead(chat.id, 'teacherUnread')).catch(console.error);
+  }, [open, visible, chat]);
+
+  if (!open) return <Launcher count={count} onClick={() => setOpen(true)} />;
+  return (
+    <Panel title={chat ? chat.name : 'رسائل الطلاب'} onClose={() => setOpen(false)} onBack={chat && (() => setPicked(null))}>
+      {failed ? <Failed retry={retry} /> : chat ? (
+        <Thread key={chat.id} id={chat.id} chat={chat} me="teacher" extra={(api) => api.teacherFields()} />
+      ) : (
+        <ul className="chat-inbox">
+          {!inbox && <li className="chat-empty">جارٍ التحميل…</li>}
+          {inbox?.length === 0 && <li className="chat-empty">لا توجد رسائل من الطلاب بعد.</li>}
+          {inbox?.map((c) => (
+            <li key={c.id}>
+              <button type="button" className={c.teacherUnread ? 'is-new' : ''} onClick={() => setPicked(c.id)}>
+                <b dir="auto">{c.name}</b>
+                <small>{c.level}</small>
+                <span dir="auto">{c.messages.at(-1)?.text}</span>
+                {c.teacherUnread && <em>جديد</em>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+export default function Chat() {
+  const { isAdmin, profile } = useAuth();
+  const uid = auth.currentUser?.uid;
+  if (!uid) return null;
+  if (isAdmin) return <TeacherChat key={uid} uid={uid} />;
+  return profile ? <StudentChat key={uid} uid={uid} profile={profile} /> : null;
+}

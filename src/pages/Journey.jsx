@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { statusOf } from '../subscription.js';
 import Payment from './Payment.jsx';
+import Chat from '../components/Chat.jsx';
 
 export default function Journey() {
   const { loading, signedIn, isAdmin, subscription, subscriptionError, refreshSubscription } = useAuth();
@@ -34,5 +35,5 @@ export default function Journey() {
     return <Payment />;
   }
 
-  return null; // the journey content will go here
+  return <Chat />; // the journey content will go here, above the chat
 }
