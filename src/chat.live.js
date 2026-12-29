@@ -1,10 +1,10 @@
 // The live part of the chat. It uses the full Firestore library, so it is loaded only when the chat is opened.
 import {
-  arrayUnion, collection, doc, getFirestore, limit, onSnapshot, orderBy, query,
-  runTransaction, serverTimestamp, setDoc, updateDoc, writeBatch,
+  arrayUnion, collection, doc, getDocs, getFirestore, limit, onSnapshot, orderBy, query,
+  runTransaction, serverTimestamp, Timestamp, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { db as liteDb } from './firebase.js';
-import { INBOX, KEEP, keepImage, sentToday } from './chat.js';
+import { INBOX, KEEP, KEEP_DAYS, KEEP_UNREAD_DAYS, keepImage, sentToday } from './chat.js';
 
 const db = getFirestore(liteDb.app);
 const ref = (id) => doc(db, 'chats', id);
@@ -59,3 +59,34 @@ export const studentFields = (profile, chat) => ({
 export const teacherFields = () => ({ studentUnread: true, teacherUnread: false });
 
 export const markRead = (id, field) => updateDoc(ref(id), { [field]: false });
+
+// Teacher only. Deletes a conversation and its pictures.
+// expired = optional check on the newest copy, so a message that just arrived is not lost
+export const removeChat = (id, expired) =>
+  runTransaction(db, async (tx) => {
+    const data = (await tx.get(ref(id))).data();
+    if (!data || (expired && !expired(data))) return;
+    (data.messages || []).forEach((m) => m.img && tx.delete(doc(db, 'chats', id, 'images', m.img)));
+    tx.delete(ref(id));
+  });
+
+const DAY = 24 * 60 * 60_000;
+const isOld = (chat) =>
+  Date.now() - chat.updatedAt?.toMillis() > (chat.teacherUnread ? KEEP_UNREAD_DAYS : KEEP_DAYS) * DAY;
+
+// Deletes old conversations, at most once a day on this device. Finding none costs 1 read.
+export async function cleanOld() {
+  const key = 'chat-cleaned';
+  try {
+    if (Date.now() - Number(localStorage.getItem(key)) < DAY) return;
+    localStorage.setItem(key, Date.now());
+  } catch { /* storage blocked: clean anyway */ }
+  try {
+    const before = Timestamp.fromMillis(Date.now() - KEEP_DAYS * DAY);
+    const snap = await getDocs(query(collection(db, 'chats'), where('updatedAt', '<', before), orderBy('updatedAt'), limit(50)));
+    for (const d of snap.docs) if (isOld(d.data())) await removeChat(d.id, isOld);
+  } catch (e) {
+    try { localStorage.removeItem(key); } catch { /* storage blocked */ }
+    throw e;
+  }
+}

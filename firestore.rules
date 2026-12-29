@@ -24,6 +24,11 @@ service cloud.firestore {
           && !(resource.data.status == 'active' && resource.data.paidUntil > request.time)));
       allow delete: if request.auth != null && isTeacher();
     }
+    // students the teacher stopped from chatting
+    match /blocks/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isTeacher());
+      allow write: if request.auth != null && isTeacher();
+    }
     // one conversation per student with the teacher: chats/{student uid}
     match /chats/{uid} {
       function isOwner() {
@@ -33,6 +38,9 @@ service cloud.firestore {
       function paid() {
         let sub = get(/databases/$(database)/documents/subscriptions/$(uid)).data;
         return sub.status == 'active' && sub.paidUntil > request.time;
+      }
+      function notBlocked() {
+        return !exists(/databases/$(database)/documents/blocks/$(uid));
       }
       function profile() {
         return get(/databases/$(database)/documents/users/$(uid)).data;
@@ -62,7 +70,7 @@ service cloud.firestore {
       // a picture is accepted only together with the message that carries it
       match /images/{img} {
         allow read: if isOwner() || (request.auth != null && isTeacher());
-        allow create: if isOwner() && paid()
+        allow create: if isOwner() && paid() && notBlocked()
           && request.resource.data.keys().hasOnly(['data'])
           && request.resource.data.data is string
           && request.resource.data.data.size() <= 200000
@@ -79,7 +87,7 @@ service cloud.firestore {
         && request.resource.data.count == 1
         && request.resource.data.name == profile().name
         && request.resource.data.level == profile().level
-        && paid();
+        && paid() && notBlocked();
       // sending: at most one message a second
       allow update: if isOwner() && sending(request.resource.data)
         && appended(resource.data.messages, request.resource.data.messages)
@@ -88,7 +96,7 @@ service cloud.firestore {
         && request.time > resource.data.sentAt + duration.value(1, 's')
         && (request.resource.data.name == resource.data.name || request.resource.data.name == profile().name)
         && (request.resource.data.level == resource.data.level || request.resource.data.level == profile().level)
-        && paid();
+        && paid() && notBlocked();
       // marking the teacher's reply as read
       allow update: if isOwner()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['studentUnread'])

@@ -6,6 +6,7 @@ import { useAuth } from '../auth.jsx';
 import { levels, subjects } from '../levels.js';
 import Icon from '../components/Icon.jsx';
 import AnnouncementForm from '../components/AnnouncementForm.jsx';
+import { setBlocked } from '../chat.js';
 import { METHODS, formatDate, oneMonthAfter, statusOf } from '../subscription.js';
 
 const statuses = { pending: 'في انتظار التأكيد', active: 'مشترك', expired: 'انتهى الاشتراك', rejected: 'مرفوض', none: 'لم يدفع' };
@@ -69,6 +70,47 @@ function Subscription({ id, name, sub, onChange }) {
   );
 }
 
+// Stops a student from sending chat messages, or allows it again.
+function Block({ id, name, blocked, onChange }) {
+  const [asked, setAsked] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState('');
+
+  async function yes() {
+    setBusy(true);
+    setFailed('');
+    try {
+      await setBlocked(id, !blocked);
+      onChange(id, !blocked);
+      setAsked(false);
+    } catch (e) {
+      console.error(e);
+      setFailed(e.code || e.message);
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div className="sub">
+      {blocked && <p><b>محظور من المحادثة</b></p>}
+      {asked ? (
+        <>
+          <p role="alert"><b>{blocked ? 'إلغاء حظر الطالب؟' : 'حظر الطالب من إرسال الرسائل؟'}</b><span>{name}</span></p>
+          <div>
+            <button type="button" className="is-yes" onClick={yes} disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'نعم، متأكد'}</button>
+            <button type="button" onClick={() => setAsked(false)} disabled={busy}>رجوع</button>
+          </div>
+        </>
+      ) : (
+        <div>
+          <button type="button" className={blocked ? 'is-yes' : 'is-no'} onClick={() => setAsked(true)}>{blocked ? 'إلغاء الحظر' : 'حظر من المحادثة'}</button>
+        </div>
+      )}
+      {failed && <p className="login-error" role="alert">لم يتم الحفظ ({failed}). حاول مرة أخرى.</p>}
+    </div>
+  );
+}
+
 // same text for أ/إ/آ/ا, ى/ي, ة/ه, Arabic or English digits, and capital or small letters
 const normalize = (v = '') =>
   v.trim().toLowerCase()
@@ -122,6 +164,7 @@ export default function Students() {
   const [subject, setSubject] = useState('');
   const [subs, setSubs] = useState(null);
   const [status, setStatus] = useState('');
+  const [blocks, setBlocks] = useState(null);
   const waiting = (list || []).filter((s) => statusOf(subs?.[s.id]) === 'pending').length;
   const hadRequests = useRef(false);
 
@@ -145,6 +188,12 @@ export default function Students() {
       .catch((e) => {
         console.error(e);
         setError(`تعذّر تحميل الاشتراكات (${e.code || e.message})`);
+      });
+    getDocs(collection(db, 'blocks'))
+      .then((snap) => setBlocks(Object.fromEntries(snap.docs.map((d) => [d.id, true]))))
+      .catch((e) => {
+        console.error(e);
+        setError(`تعذّر تحميل المحظورين (${e.code || e.message})`);
       });
   }, [isAdmin]);
 
@@ -208,6 +257,7 @@ export default function Students() {
               ))}
             </dl>
             {subs && <Subscription id={s.id} name={s.name} sub={subs[s.id]} onChange={change} />}
+            {blocks && <Block id={s.id} name={s.name} blocked={Boolean(blocks[s.id])} onChange={(id, on) => setBlocks((all) => ({ ...all, [id]: on }))} />}
           </li>
         ))}
       </ul>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { auth } from '../firebase.js';
 import { useAuth } from '../auth.jsx';
 import Icon from './Icon.jsx';
-import { CHECK_MS, DAILY, LINGER_MS, MAX_IMAGE, MAX_TEXT, loadPicture, remember, sentToday, unreadCount } from '../chat.js';
+import { CHECK_MS, DAILY, LINGER_MS, MAX_IMAGE, MAX_TEXT, isBlocked, loadPicture, remember, sentToday, setBlocked, unreadCount } from '../chat.js';
 
 const loadLive = () => import('../chat.live.js');
 const TEACHER = 'الأستاذ محمد المُرسي';
@@ -50,6 +50,16 @@ function useLive(live, watch) {
   return { data, failed, retry: () => setTries((n) => n + 1) };
 }
 
+// Whether this student is blocked: 1 read. undefined = not known yet.
+function useBlocked(id) {
+  const [state, setState] = useState({});
+  const look = () => isBlocked(id).then((value) => setState({ id, value })).catch(console.error);
+  useEffect(() => {
+    if (id) look();
+  }, [id]);
+  return [state.id === id ? state.value : undefined, (value) => setState({ id, value }), look];
+}
+
 // Makes a phone photo small enough to save: at most 1000px, then lower quality until it fits.
 async function shrink(file) {
   const url = URL.createObjectURL(file);
@@ -92,7 +102,7 @@ function Picture({ uid, id, onOpen }) {
 }
 
 // Messages and the writing box, the same for both sides.
-function Thread({ id, chat, me, extra, hints }) {
+function Thread({ id, chat, me, extra, hints, blocked, onFail }) {
   const draftKey = `chat-draft:${id}`;
   const [text, setText] = useState(() => { try { return sessionStorage.getItem(draftKey) || ''; } catch { return ''; } });
   const [error, setError] = useState('');
@@ -145,6 +155,7 @@ function Thread({ id, chat, me, extra, hints }) {
       setText((now) => now || body);
       setPicture((now) => now || sending);
       setError('لم تُرسل الرسالة. تأكد من الإنترنت وحاول مرة أخرى.');
+      onFail?.(); // the teacher may have blocked this student just now
     }
   }
 
@@ -152,7 +163,7 @@ function Thread({ id, chat, me, extra, hints }) {
     <>
       <ol className="chat-list" ref={list} aria-live="polite">
         {chat === undefined && <li className="chat-empty">جارٍ التحميل…</li>}
-        {chat !== undefined && messages.length === 0 && <li className="chat-empty">اكتب سؤالك، والمستر هيرد عليك هنا.</li>}
+        {chat !== undefined && messages.length === 0 && !blocked && <li className="chat-empty">اكتب سؤالك، والمستر هيرد عليك هنا.</li>}
         {messages.map((m, i) => (
           <li key={`${m.at}-${m.from}`} className={`${m.from === me ? 'is-mine' : ''} ${m.from === 'teacher' ? 'from-teacher' : ''}`}>
             {(i === 0 || day(m.at) !== day(messages[i - 1].at)) && <span className="chat-day">{day(m.at)}</span>}
@@ -168,16 +179,16 @@ function Thread({ id, chat, me, extra, hints }) {
           ? <li className="chat-state">جارٍ الإرسال…</li>
           : seen && <li className="chat-state">{me === 'student' ? 'المستر شاف رسالتك' : 'الطالب شاف ردك'}</li>)}
       </ol>
-      {hints && chat !== undefined && messages.length === 0 && (
+      {hints && !blocked && chat !== undefined && messages.length === 0 && (
         <div className="chat-hints">
           {STARTERS.map((s) => <button key={s} type="button" onClick={() => setText(s)}>{s}</button>)}
         </div>
       )}
-      {error && <p className="chat-error" role="alert">{error}</p>}
-      {me === 'student' && chat !== undefined && (
+      {error && !blocked && <p className="chat-error" role="alert">{error}</p>}
+      {me === 'student' && !blocked && chat !== undefined && (
         <p className="chat-left">{left ? `باقي لك ${left.toLocaleString('ar-EG')} من ${DAILY.toLocaleString('ar-EG')} رسائل النهارده` : 'خلصت رسائل النهارده. تقدر تبعت تاني بكرة.'}</p>
       )}
-      {picture && (
+      {picture && !blocked && (
         <div className="chat-preview">
           <img src={picture} alt="الصورة التي ستُرسل" />
           <button type="button" className="text-btn" onClick={() => setPicture('')}>إزالة الصورة</button>
@@ -188,7 +199,7 @@ function Thread({ id, chat, me, extra, hints }) {
           <img src={zoomed} alt="" />
         </button>
       )}
-      <div className="chat-write">
+      {blocked ? <p className="chat-blocked" role="status">المستر أوقف إرسال الرسائل من حسابك.</p> : <div className="chat-write">
         {me === 'student' && (
           <label className={left ? 'chat-attach' : 'chat-attach is-off'} aria-label="إرفاق صورة">
             📷
@@ -212,7 +223,7 @@ function Thread({ id, chat, me, extra, hints }) {
         <button type="button" className="chat-send" onClick={() => submit()} disabled={(!text.trim() && !picture) || chat === undefined || !left} aria-label="إرسال">
           <Icon name="send" />
         </button>
-      </div>
+      </div>}
     </>
   );
 }
@@ -228,7 +239,7 @@ function Failed({ retry }) {
 
 // The frame: a corner window on computers, the whole visible screen on phones.
 // It is a <dialog> so viewport.js leaves its typing box alone, and pop-ups wait while it is open.
-function Panel({ title, onClose, onBack, children }) {
+function Panel({ title, onClose, onBack, onDelete, onBlock, blocked, children }) {
   const box = useRef(null);
 
   // stay inside the part of the screen the phone keyboard leaves visible
@@ -257,6 +268,8 @@ function Panel({ title, onClose, onBack, children }) {
       <header>
         {onBack && <button type="button" className="icon-btn" onClick={onBack} aria-label="رجوع"><Icon name="back" /></button>}
         <h2 dir="auto">{title}</h2>
+        {onBlock && <button type="button" className={blocked ? 'icon-btn is-blocking' : 'icon-btn'} onClick={onBlock} aria-label={blocked ? 'إلغاء حظر الطالب' : 'حظر الطالب'}><Icon name="ban" /></button>}
+        {onDelete && <button type="button" className="icon-btn" onClick={onDelete} aria-label="حذف المحادثة"><Icon name="trash" /></button>}
         <button type="button" className="icon-btn" onClick={onClose} aria-label="إغلاق"><Icon name="close" /></button>
       </header>
       {children}
@@ -293,6 +306,7 @@ function StudentChat({ uid, profile }) {
   const live = useLinger(open && visible);
   const { data: chat, failed, retry } = useLive(live, (api, next, fail) => api.watchChat(uid, next, fail));
   const [count, setCount] = useBadge(uid, false, live, visible);
+  const [blocked, , checkBlocked] = useBlocked(live ? uid : null);
 
   useEffect(() => {
     if (!live || chat === undefined) return;
@@ -306,7 +320,7 @@ function StudentChat({ uid, profile }) {
   if (!open) return <Launcher count={count} onClick={() => setOpen(true)} />;
   return (
     <Panel title={TEACHER} onClose={() => setOpen(false)}>
-      {failed ? <Failed retry={retry} /> : <Thread id={uid} chat={chat} me="student" hints extra={(api) => api.studentFields(profile, chat)} />}
+      {failed ? <Failed retry={retry} /> : <Thread id={uid} chat={chat} me="student" hints blocked={blocked} onFail={checkBlocked} extra={(api) => api.studentFields(profile, chat)} />}
     </Panel>
   );
 }
@@ -319,6 +333,42 @@ function TeacherChat({ uid }) {
   const { data: inbox, failed, retry } = useLive(live, (api, next, fail) => api.watchInbox(next, fail));
   const [count, setCount] = useBadge(uid, true, live, visible);
   const chat = inbox?.find((c) => c.id === picked);
+  // the action waiting for "yes" ('delete' or 'block'); asked inside the window, because some phones block the browser's pop-up box
+  const [asked, setAsked] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const [blocked, showBlocked] = useBlocked(open ? chat?.id : null);
+  const ask = (action) => { setAsked(action); setError(false); };
+
+  // every opening starts at the list of students
+  const close = () => { setOpen(false); setPicked(null); ask(''); };
+  const back = () => { setPicked(null); ask(''); };
+
+  async function run(action) {
+    setBusy(true);
+    setError(false);
+    try {
+      await action();
+    } catch (e) {
+      console.error(e);
+      setError(true);
+    }
+    setBusy(false);
+  }
+  const yes = () => run(async () => {
+    if (asked === 'delete') {
+      await (await loadLive()).removeChat(chat.id);
+      back();
+    } else {
+      await setBlocked(chat.id, !blocked);
+      showBlocked(!blocked);
+      ask('');
+    }
+  });
+
+  useEffect(() => {
+    if (live) loadLive().then((api) => api.cleanOld()).catch(console.error);
+  }, [live]);
 
   useEffect(() => {
     if (!live || !inbox) return;
@@ -334,7 +384,17 @@ function TeacherChat({ uid }) {
 
   if (!open) return <Launcher count={count} onClick={() => setOpen(true)} />;
   return (
-    <Panel title={chat ? chat.name : 'رسائل الطلاب'} onClose={() => setOpen(false)} onBack={chat && (() => setPicked(null))}>
+    <Panel title={chat ? chat.name : 'رسائل الطلاب'} onClose={close} onBack={chat && back} blocked={blocked}
+      onDelete={chat && (() => ask('delete'))} onBlock={chat && blocked !== undefined ? () => ask('block') : undefined}>
+      {chat && asked && (
+        <div className="chat-confirm" role="alert">
+          <b>{asked === 'delete' ? 'حذف المحادثة وصورها نهائيًا؟' : blocked ? 'إلغاء حظر الطالب؟' : 'حظر الطالب من إرسال الرسائل؟'}</b>
+          {error && <span>لم يتم التنفيذ. تأكد من الإنترنت وحاول مرة أخرى.</span>}
+          <button type="button" className="is-yes" onClick={yes} disabled={busy}>{busy ? 'جارٍ التنفيذ…' : 'نعم، متأكد'}</button>
+          <button type="button" onClick={() => ask('')} disabled={busy}>رجوع</button>
+        </div>
+      )}
+      {chat && blocked && <p className="chat-blocked">هذا الطالب محظور من إرسال الرسائل.</p>}
       {failed ? <Failed retry={retry} /> : chat ? (
         <Thread key={chat.id} id={chat.id} chat={chat} me="teacher" extra={(api) => api.teacherFields()} />
       ) : (

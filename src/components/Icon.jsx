@@ -13,6 +13,8 @@ const paths = {
   chat: 'M4 5h16v11H10l-5 4v-4H4ZM8 9h8M8 12h5',
   send: 'M20 12 4 4l3 8-3 8ZM7 12h13',
   back: 'M10 6l6 6-6 6M16 12H4M20 4v16',
+  ban: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM5.600 5.600l12.800 12.800',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
 };
 
 export default function Icon({ name }) {

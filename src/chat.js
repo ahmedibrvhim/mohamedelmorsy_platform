@@ -1,6 +1,6 @@
 // Student <-> teacher chat. Each student has ONE document, chats/{uid}, holding the last messages:
 // opening a conversation is 1 read however long it is, and sending a message is 1 write.
-import { collection, doc, getDoc, getCount, query, where } from 'firebase/firestore/lite';
+import { collection, deleteDoc, doc, getDoc, getCount, query, serverTimestamp, setDoc, where } from 'firebase/firestore/lite';
 import { db } from './firebase.js';
 
 export const KEEP = 60;              // messages kept in one conversation (rules use the same number)
@@ -8,6 +8,8 @@ export const MAX_TEXT = 500;         // letters in one message (rules use the sa
 export const DAILY = 5;              // student messages per day (rules use the same number)
 export const MAX_IMAGE = 200_000;    // letters of one saved picture (rules use the same number)
 export const INBOX = 20;             // conversations the teacher loads
+export const KEEP_DAYS = 3;          // a conversation with no new message for this long is deleted
+export const KEEP_UNREAD_DAYS = 10;  // longer if the teacher has not opened the student's message
 export const CHECK_MS = 5 * 60_000;  // how often a closed chat looks for a reply
 export const LINGER_MS = 2 * 60_000; // keep listening this long after closing, so reopening costs nothing
 
@@ -43,3 +45,8 @@ export async function loadPicture(uid, id) {
 }
 
 export const remember = (uid, value) => fresh.set(uid, { at: Date.now(), value });
+
+// A blocked student has a document blocks/{uid}. It stays when the conversation is deleted.
+export const isBlocked = async (uid) => (await getDoc(doc(db, 'blocks', uid))).exists();
+export const setBlocked = (uid, on) =>
+  on ? setDoc(doc(db, 'blocks', uid), { at: serverTimestamp() }) : deleteDoc(doc(db, 'blocks', uid));
