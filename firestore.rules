@@ -166,13 +166,5 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['ids'])
         && request.resource.data.ids is list && request.resource.data.ids.size() <= 500;
     }
-    // visitor counter: anyone can see it, and it can only go up by one
-    match /stats/visits {
-      allow get: if true;
-      allow create: if request.resource.data.keys().hasOnly(['count'])
-        && request.resource.data.count == 1;
-      allow update: if request.resource.data.keys().hasOnly(['count'])
-        && request.resource.data.count == resource.data.count + 1;
-    }
   }
 }

@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import JourneyButton from '../components/JourneyButton.jsx';
-import VisitorCount from '../components/VisitorCount.jsx';
 import WhyMorsi from '../components/WhyMorsi.jsx';
 
 export default function Home() {
@@ -27,7 +26,6 @@ export default function Home() {
         )}
       </div>
 
-      <VisitorCount />
       <WhyMorsi />
     </section>
   );
