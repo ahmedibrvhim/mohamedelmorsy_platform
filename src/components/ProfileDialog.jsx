@@ -32,7 +32,13 @@ export default function ProfileDialog() {
   const [form, setForm] = useState(() => {
     const saved = { name: '', level: '', subject: '', phone: '', governorate: '', city: '', photo: '', ...profile };
     const stage = stageOf(saved.level);
-    return { ...saved, stage: stage?.name || '', level: stage ? saved.level : '' };
+    return {
+      ...saved,
+      stage: stage?.name || '',
+      level: stage ? saved.level : '',
+      // the subject follows the level; a saved one stays, as it cannot be changed
+      subject: locked.subject ? saved.subject : stage?.subject || '',
+    };
   });
   const [picked, setPicked] = useState(null); // picture being edited
   const [busy, setBusy] = useState(false);
@@ -164,8 +170,8 @@ export default function ProfileDialog() {
         </label>
         <label className="field">
           المادة
-          <select value={form.subject} onChange={set('subject')} required disabled={locked.subject}>
-            <option value="" disabled>اختر المادة</option>
+          <select value={form.subject} required disabled>
+            <option value="" disabled>تتحدد حسب المرحلة</option>
             {subjects.map((item) => <option key={item}>{item}</option>)}
           </select>
         </label>

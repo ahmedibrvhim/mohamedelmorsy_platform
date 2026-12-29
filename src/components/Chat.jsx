@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { auth } from '../firebase.js';
 import { useAuth } from '../auth.jsx';
 import Icon from './Icon.jsx';
-import { CHECK_MS, LINGER_MS, MAX_TEXT, remember, unreadCount } from '../chat.js';
+import { CHECK_MS, DAILY, LINGER_MS, MAX_IMAGE, MAX_TEXT, loadPicture, remember, sentToday, unreadCount } from '../chat.js';
 
 const loadLive = () => import('../chat.live.js');
 const TEACHER = 'الأستاذ محمد المُرسي';
@@ -50,15 +50,60 @@ function useLive(live, watch) {
   return { data, failed, retry: () => setTries((n) => n + 1) };
 }
 
+// Makes a phone photo small enough to save: at most 1000px, then lower quality until it fits.
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    for (let side = 1000; side >= 400; side -= 200) {
+      const scale = Math.min(1, side / Math.max(img.width, img.height));
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const data = canvas.toDataURL('image/jpeg', 0.7);
+      if (data.length <= MAX_IMAGE) return data;
+    }
+    throw new Error('too large');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function Picture({ uid, id, onOpen }) {
+  const [src, setSrc] = useState('');
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let current = true;
+    loadPicture(uid, id).then((d) => current && setSrc(d)).catch(() => current && setFailed(true));
+    return () => { current = false; };
+  }, [uid, id]);
+  if (!src) return <span className="chat-picture-wait">{failed ? 'تعذّر تحميل الصورة' : 'جارٍ تحميل الصورة…'}</span>;
+  return (
+    <button type="button" className="chat-picture" onClick={() => onOpen(src)} aria-label="تكبير الصورة">
+      <img src={src} alt="صورة مرسلة" />
+    </button>
+  );
+}
+
 // Messages and the writing box, the same for both sides.
 function Thread({ id, chat, me, extra, hints }) {
   const draftKey = `chat-draft:${id}`;
   const [text, setText] = useState(() => { try { return sessionStorage.getItem(draftKey) || ''; } catch { return ''; } });
   const [error, setError] = useState('');
   const last = useRef(0);
+  const [picture, setPicture] = useState('');
+  const [zoomed, setZoomed] = useState('');
   const list = useRef(null);
   const messages = chat?.messages || [];
   const tail = messages[messages.length - 1];
+  const left = me === 'student' ? Math.max(0, DAILY - sentToday(chat)) : Infinity;
+  const toBottom = () => { list.current.scrollTop = list.current.scrollHeight; };
   const seen = chat && !(me === 'student' ? chat.teacherUnread : chat.studentUnread);
 
   useEffect(() => {
@@ -67,23 +112,38 @@ function Thread({ id, chat, me, extra, hints }) {
 
   // newest message in view
   useEffect(() => {
-    list.current.scrollTop = list.current.scrollHeight;
+    toBottom();
   }, [messages.length]);
+
+  async function pick(e) {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      setPicture(await shrink(file));
+      setError('');
+    } catch {
+      setError('تعذّر فتح الصورة. اختر صورة JPG أو PNG.');
+    }
+  }
 
   async function submit(value = text) {
     const body = value.trim();
     // the rules refuse a student's messages sent less than a second apart
-    if (!body || chat === undefined || Date.now() - last.current < 1500) return;
+    if ((!body && !picture) || chat === undefined || !left || Date.now() - last.current < 1500) return;
+    const sending = picture;
     last.current = Date.now();
     setText('');
+    setPicture('');
     setError('');
     try {
       const api = await loadLive();
       // not awaited before showing: the message appears at once, marked "sending"
-      await api.send(id, messages, { from: me, text: body, at: Date.now() }, extra(api));
+      await api.send(id, messages, { from: me, text: body, at: Date.now() }, extra(api), sending);
     } catch (e) {
       console.error(e);
       setText((now) => now || body);
+      setPicture((now) => now || sending);
       setError('لم تُرسل الرسالة. تأكد من الإنترنت وحاول مرة أخرى.');
     }
   }
@@ -94,9 +154,13 @@ function Thread({ id, chat, me, extra, hints }) {
         {chat === undefined && <li className="chat-empty">جارٍ التحميل…</li>}
         {chat !== undefined && messages.length === 0 && <li className="chat-empty">اكتب سؤالك، والمستر هيرد عليك هنا.</li>}
         {messages.map((m, i) => (
-          <li key={`${m.at}-${m.from}`} className={m.from === me ? 'is-mine' : ''}>
+          <li key={`${m.at}-${m.from}`} className={`${m.from === me ? 'is-mine' : ''} ${m.from === 'teacher' ? 'from-teacher' : ''}`}>
             {(i === 0 || day(m.at) !== day(messages[i - 1].at)) && <span className="chat-day">{day(m.at)}</span>}
-            <p dir="auto">{m.text}</p>
+            <div className="chat-bubble">
+              {m.from === 'teacher' && <b className="chat-teacher">★ {TEACHER}</b>}
+              {m.img && <Picture uid={id} id={m.img} onOpen={setZoomed} />}
+              {m.text && <p dir="auto">{m.text}</p>}
+            </div>
             <small>{time(m.at)}</small>
           </li>
         ))}
@@ -110,7 +174,27 @@ function Thread({ id, chat, me, extra, hints }) {
         </div>
       )}
       {error && <p className="chat-error" role="alert">{error}</p>}
+      {me === 'student' && chat !== undefined && (
+        <p className="chat-left">{left ? `باقي لك ${left.toLocaleString('ar-EG')} من ${DAILY.toLocaleString('ar-EG')} رسائل النهارده` : 'خلصت رسائل النهارده. تقدر تبعت تاني بكرة.'}</p>
+      )}
+      {picture && (
+        <div className="chat-preview">
+          <img src={picture} alt="الصورة التي ستُرسل" />
+          <button type="button" className="text-btn" onClick={() => setPicture('')}>إزالة الصورة</button>
+        </div>
+      )}
+      {zoomed && (
+        <button type="button" className="chat-zoom" onClick={() => setZoomed('')} aria-label="إغلاق الصورة">
+          <img src={zoomed} alt="" />
+        </button>
+      )}
       <div className="chat-write">
+        {me === 'student' && (
+          <label className={left ? 'chat-attach' : 'chat-attach is-off'} aria-label="إرفاق صورة">
+            📷
+            <input type="file" accept="image/*" className="sr-only" onChange={pick} disabled={!left} />
+          </label>
+        )}
         <textarea
           rows="1"
           maxLength={MAX_TEXT}
@@ -125,7 +209,7 @@ function Thread({ id, chat, me, extra, hints }) {
             submit();
           }}
         />
-        <button type="button" className="chat-send" onClick={() => submit()} disabled={!text.trim() || chat === undefined} aria-label="إرسال">
+        <button type="button" className="chat-send" onClick={() => submit()} disabled={(!text.trim() && !picture) || chat === undefined || !left} aria-label="إرسال">
           <Icon name="send" />
         </button>
       </div>
@@ -153,6 +237,9 @@ function Panel({ title, onClose, onBack, children }) {
     box.current.focus({ preventScroll: true });
     if (!view) return;
     const fit = () => {
+      if (window.matchMedia('(max-width: 600px), (max-height: 520px) and (pointer: coarse)').matches) window.scrollTo(0, 0);
+      const messages = box.current.querySelector('.chat-list');
+      if (messages && document.activeElement?.matches('textarea')) requestAnimationFrame(() => { messages.scrollTop = messages.scrollHeight; });
       box.current.style.setProperty('--chat-top', `${view.offsetTop}px`);
       box.current.style.setProperty('--chat-height', `${view.height}px`);
     };
@@ -219,7 +306,7 @@ function StudentChat({ uid, profile }) {
   if (!open) return <Launcher count={count} onClick={() => setOpen(true)} />;
   return (
     <Panel title={TEACHER} onClose={() => setOpen(false)}>
-      {failed ? <Failed retry={retry} /> : <Thread id={uid} chat={chat} me="student" hints extra={(api) => api.studentFields(profile)} />}
+      {failed ? <Failed retry={retry} /> : <Thread id={uid} chat={chat} me="student" hints extra={(api) => api.studentFields(profile, chat)} />}
     </Panel>
   );
 }
@@ -259,7 +346,7 @@ function TeacherChat({ uid }) {
               <button type="button" className={c.teacherUnread ? 'is-new' : ''} onClick={() => setPicked(c.id)}>
                 <b dir="auto">{c.name}</b>
                 <small>{c.level}</small>
-                <span dir="auto">{c.messages.at(-1)?.text}</span>
+                <span dir="auto">{c.messages.at(-1)?.text || '📷 صورة'}</span>
                 {c.teacherUnread && <em>جديد</em>}
               </button>
             </li>

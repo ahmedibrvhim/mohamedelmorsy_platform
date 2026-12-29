@@ -38,8 +38,10 @@ service cloud.firestore {
         return get(/databases/$(database)/documents/users/$(uid)).data;
       }
       function studentMessage(m) {
-        return m.keys().hasOnly(['from', 'text', 'at']) && m.from == 'student'
-          && m.text is string && m.text.size() > 0 && m.text.size() <= 500 && m.at is int;
+        return m.keys().hasOnly(['from', 'text', 'at', 'img']) && m.from == 'student'
+          && m.text is string && m.text.size() <= 500 && m.at is int
+          && m.get('img', '') is string && m.get('img', '').size() <= 40
+          && (m.text.size() > 0 || m.get('img', '') != '');
       }
       // exactly one message added; old ones cannot be changed; 60 are kept
       function appended(old, now) {
@@ -47,21 +49,42 @@ service cloud.firestore {
           || (old.size() >= 60 && now.size() == 60 && now[0:59] == old[old.size() - 59:old.size()]);
       }
       function sending(data) {
-        return data.keys().hasOnly(['messages', 'name', 'level', 'teacherUnread', 'studentUnread', 'sentAt', 'updatedAt'])
+        return data.keys().hasOnly(['messages', 'name', 'level', 'teacherUnread', 'studentUnread', 'sentAt', 'updatedAt', 'count'])
           && data.teacherUnread == true && data.studentUnread == false
           && data.sentAt == request.time && data.updatedAt == request.time
           && studentMessage(data.messages[data.messages.size() - 1]);
+      }
+      // at most 5 student messages a day (the day changes at midnight UTC)
+      function countToday() {
+        return resource.data.get('sentAt', timestamp.value(0)).date() == request.time.date()
+          ? resource.data.get('count', 0) + 1 : 1;
+      }
+      // a picture is accepted only together with the message that carries it
+      match /images/{img} {
+        allow read: if isOwner() || (request.auth != null && isTeacher());
+        allow create: if isOwner() && paid()
+          && request.resource.data.keys().hasOnly(['data'])
+          && request.resource.data.data is string
+          && request.resource.data.data.size() <= 200000
+          && request.resource.data.data.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')
+          && getAfter(/databases/$(database)/documents/chats/$(uid)).data.sentAt == request.time
+          && getAfter(/databases/$(database)/documents/chats/$(uid)).data.messages[
+               getAfter(/databases/$(database)/documents/chats/$(uid)).data.messages.size() - 1].img == img;
+        allow delete: if isOwner() || (request.auth != null && isTeacher());
       }
       allow read: if isOwner() || (request.auth != null && isTeacher());
       allow write: if request.auth != null && isTeacher();
       allow create: if isOwner() && sending(request.resource.data)
         && request.resource.data.messages.size() == 1
+        && request.resource.data.count == 1
         && request.resource.data.name == profile().name
         && request.resource.data.level == profile().level
         && paid();
       // sending: at most one message a second
       allow update: if isOwner() && sending(request.resource.data)
         && appended(resource.data.messages, request.resource.data.messages)
+        && request.resource.data.count == countToday()
+        && request.resource.data.count <= 5
         && request.time > resource.data.sentAt + duration.value(1, 's')
         && (request.resource.data.name == resource.data.name || request.resource.data.name == profile().name)
         && (request.resource.data.level == resource.data.level || request.resource.data.level == profile().level)
@@ -103,12 +126,18 @@ service cloud.firestore {
           && (resource.data.get('city', '') == ''
             || request.resource.data.city == resource.data.city));
       }
+      // the subject follows the level (a subject saved before this rule stays)
+      function subjectFits(data) {
+        return (resource != null && resource.data.get('subject', '') == data.subject)
+          || (data.level in ['الصف الأول الإعدادي', 'الصف الثاني الإعدادي', 'الصف الثالث الإعدادي'] && data.subject == 'الدراسات')
+          || (data.level in ['الصف الأول الثانوي', 'الصف الثاني الثانوي', 'الصف الثالث الثانوي'] && data.subject == 'التاريخ');
+      }
       allow read: if request.auth != null && (request.auth.uid == uid || isTeacher());
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['name', 'level', 'subject', 'phone', 'photo', 'code', 'governorate', 'city'])
         && request.resource.data.name.size() <= 60
         && request.resource.data.get('photo', '').size() < 200000
-        && (isTeacher() || (validStudent(request.resource.data) && detailsKept()))
+        && (isTeacher() || (validStudent(request.resource.data) && detailsKept() && subjectFits(request.resource.data)))
         // the mobile number must be reserved for this account (only the teacher may leave it empty)
         && (request.resource.data.get('phone', '') == ''
           || getAfter(/databases/$(database)/documents/phones/$(request.resource.data.phone)).data.uid == uid);

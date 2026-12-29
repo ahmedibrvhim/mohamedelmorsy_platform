@@ -1,15 +1,15 @@
 // The live part of the chat. It uses the full Firestore library, so it is loaded only when the chat is opened.
 import {
   arrayUnion, collection, doc, getFirestore, limit, onSnapshot, orderBy, query,
-  runTransaction, serverTimestamp, setDoc, updateDoc,
+  runTransaction, serverTimestamp, setDoc, updateDoc, writeBatch,
 } from 'firebase/firestore';
 import { db as liteDb } from './firebase.js';
-import { INBOX, KEEP } from './chat.js';
+import { INBOX, KEEP, keepImage, sentToday } from './chat.js';
 
 const db = getFirestore(liteDb.app);
 const ref = (id) => doc(db, 'chats', id);
 const options = { includeMetadataChanges: true }; // for "sending…"; costs no reads
-const read = (snap) => ({ id: snap.id, ...snap.data(), pending: snap.metadata.hasPendingWrites });
+const read = (snap) => ({ id: snap.id, ...snap.data({ serverTimestamps: 'estimate' }), pending: snap.metadata.hasPendingWrites });
 
 // one student's conversation: null until there is a first message
 export const watchChat = (id, next, fail) =>
@@ -26,18 +26,34 @@ export const watchInbox = (next, fail) =>
   }, fail);
 
 // extra = the fields that go with the message (unread marks, and the student's name)
-export function send(id, messages, message, extra) {
+// picture = a small JPEG as text; it is saved in its own document, together with the message
+export function send(id, messages, message, extra, picture) {
   const data = { ...extra, updatedAt: serverTimestamp() };
+  const imageRef = (img) => doc(db, 'chats', id, 'images', img);
+  let entry = message;
+  if (picture) {
+    const img = doc(collection(db, 'chats', id, 'images')).id;
+    keepImage(img, picture);
+    entry = { ...message, img };
+  }
   // usual case: add to the list without reading it
-  if (messages.length < KEEP) return setDoc(ref(id), { ...data, messages: arrayUnion(message) }, { merge: true });
-  // full conversation: drop the oldest (1 read + 1 write)
+  if (messages.length < KEEP) {
+    const batch = writeBatch(db);
+    batch.set(ref(id), { ...data, messages: arrayUnion(entry) }, { merge: true });
+    if (picture) batch.set(imageRef(entry.img), { data: picture });
+    return batch.commit();
+  }
+  // full conversation: drop the oldest message and its picture
   return runTransaction(db, async (tx) => {
     const old = (await tx.get(ref(id))).data()?.messages || [];
-    tx.set(ref(id), { ...data, messages: [...old.slice(-(KEEP - 1)), message] }, { merge: true });
+    old.slice(0, -(KEEP - 1)).forEach((m) => m.img && tx.delete(imageRef(m.img)));
+    tx.set(ref(id), { ...data, messages: [...old.slice(-(KEEP - 1)), entry] }, { merge: true });
+    if (picture) tx.set(imageRef(entry.img), { data: picture });
   });
 }
 
-export const studentFields = (profile) => ({
+export const studentFields = (profile, chat) => ({
+  count: sentToday(chat) + 1,
   name: profile.name, level: profile.level, teacherUnread: true, studentUnread: false, sentAt: serverTimestamp(),
 });
 export const teacherFields = () => ({ studentUnread: true, teacherUnread: false });

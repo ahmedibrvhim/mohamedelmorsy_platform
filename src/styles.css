@@ -1004,8 +1004,23 @@ html, body { height: 100%; overflow: hidden; }
 /* mine on the right, the other side on the left */
 .chat-list li { display: flex; flex-direction: column; align-items: flex-end; }
 .chat-list li.is-mine { align-items: flex-start; }
-.chat-list p { max-width: 85%; padding: 6px 14px; border-radius: 18px 4px 18px 18px; background: rgba(var(--glow), 0.18); white-space: pre-wrap; overflow-wrap: anywhere; }
-.chat-list li:not(.is-mine) p { border-radius: 4px 18px 18px 18px; border: 1px solid var(--line); background: var(--surface); }
+.chat-bubble { display: flex; flex-direction: column; gap: 6px; max-width: 85%; padding: 6px 14px; border-radius: 18px 4px 18px 18px; background: rgba(var(--glow), 0.18); }
+.chat-bubble p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-list li:not(.is-mine) .chat-bubble { border-radius: 4px 18px 18px 18px; border: 1px solid var(--line); background: var(--surface); }
+/* the teacher's messages: blue card with a gold edge and his name */
+.chat-list li.from-teacher .chat-bubble { max-width: 90%; padding: 8px 14px 10px; border: 2px solid #f2c45a; background: linear-gradient(160deg, #1b4fb8, #0f2f75); color: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); }
+.chat-teacher { color: #ffd87a; font: 700 0.85rem/1.6 'El Messiri', 'Cairo', sans-serif; }
+.chat-picture { display: block; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: none; cursor: zoom-in; }
+.chat-picture img { display: block; max-width: 100%; max-height: 240px; }
+.chat-picture-wait { font-size: 0.8rem; opacity: 0.8; }
+.chat-zoom { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 12px; border: 0; background: rgba(0, 0, 0, 0.92); cursor: zoom-out; }
+.chat-zoom img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
+.chat-left { padding: 0 12px 4px; color: var(--muted); font-size: 0.75rem; }
+.chat-preview { display: flex; align-items: center; gap: 10px; padding: 0 12px 6px; }
+.chat-preview img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; }
+.chat-attach { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border: 1px solid var(--line); border-radius: 50%; font-size: 1.2rem; cursor: pointer; }
+.chat-attach:focus-within { outline: 3px solid var(--blue-light); }
+.chat-attach.is-off { opacity: 0.4; cursor: default; }
 .chat-list small, .chat-list li.chat-state { color: var(--muted); font-size: 0.72rem; }
 .chat-list li.chat-state { align-items: flex-start; }
 .chat-day { align-self: center; margin: 8px 0; color: var(--muted); font-size: 0.8rem; }
@@ -1028,4 +1043,10 @@ html, body { height: 100%; overflow: hidden; }
   .chat-panel { inset: var(--chat-top, 0px) 0 auto; width: 100%; max-width: 100%; height: var(--chat-height, 100dvh); max-height: none; border: 0; border-radius: 0; }
   .chat-panel header { padding-top: max(10px, env(safe-area-inset-top)); }
   .chat-panel { z-index: 16; }
+}
+
+/* phones: the chat fills the screen, so the page behind must not scroll with the keyboard open */
+@media (max-width: 600px), (max-height: 520px) and (pointer: coarse) {
+  #root:has(.chat-panel[open]) { overflow: hidden; }
+  .chat-panel:focus-within .chat-write { padding-bottom: 10px; }
 }

@@ -5,6 +5,8 @@ import { db } from './firebase.js';
 
 export const KEEP = 60;              // messages kept in one conversation (rules use the same number)
 export const MAX_TEXT = 500;         // letters in one message (rules use the same number)
+export const DAILY = 5;              // student messages per day (rules use the same number)
+export const MAX_IMAGE = 200_000;    // letters of one saved picture (rules use the same number)
 export const INBOX = 20;             // conversations the teacher loads
 export const CHECK_MS = 5 * 60_000;  // how often a closed chat looks for a reply
 export const LINGER_MS = 2 * 60_000; // keep listening this long after closing, so reopening costs nothing
@@ -21,6 +23,23 @@ export async function unreadCount(uid, isAdmin) {
     : (await getDoc(doc(db, 'chats', uid))).data()?.studentUnread ? 1 : 0;
   fresh.set(uid, { at: Date.now(), value });
   return value;
+}
+
+// The day changes at midnight UTC (2 or 3 AM in Egypt), the same way the rules count it.
+const dayOf = (date) => date.toISOString().slice(0, 10);
+export const sentToday = (chat) =>
+  chat?.sentAt && dayOf(chat.sentAt.toDate()) === dayOf(new Date()) ? chat.count || 0 : 0;
+
+// pictures live in chats/{uid}/images/{id}, outside the conversation document; each is read once
+const images = new Map();
+export const keepImage = (id, data) => images.set(id, data);
+export async function loadPicture(uid, id) {
+  if (!images.has(id)) {
+    const data = (await getDoc(doc(db, 'chats', uid, 'images', id))).data()?.data;
+    if (!data) throw new Error('picture missing');
+    images.set(id, data);
+  }
+  return images.get(id);
 }
 
 export const remember = (uid, value) => fresh.set(uid, { at: Date.now(), value });
