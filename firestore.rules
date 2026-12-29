@@ -122,8 +122,10 @@ service cloud.firestore {
       allow read: if request.auth != null && (isTeacher() || canSee(resource.data.level));
       allow write: if request.auth != null && isTeacher();
       match /videos/{video} {
+        // a hidden video is for the teacher only
         allow read: if request.auth != null && (isTeacher()
-          || canSee(get(/databases/$(database)/documents/lessons/$(lesson)).data.level));
+          || (resource.data.hidden == false
+            && canSee(get(/databases/$(database)/documents/lessons/$(lesson)).data.level)));
         allow write: if request.auth != null && isTeacher();
       }
     }

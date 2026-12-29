@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { addDoc, collection, deleteDoc, doc, getDocs, query, serverTimestamp, where } from 'firebase/firestore/lite';
+import { addDoc, collection, deleteDoc, doc, getDocs, query, serverTimestamp, updateDoc, where } from 'firebase/firestore/lite';
 import { db } from '../firebase.js';
 import { askServer, loadScript, uploadVideo } from '../bunstream.js';
 import { useAuth } from '../auth.jsx';
@@ -20,6 +20,7 @@ export default function Lessons() {
   const [lesson, setLesson] = useState(null); // the open folder
   const [videos, setVideos] = useState(null);
   const [playing, setPlaying] = useState(null); // { id, url }
+  const [images, setImages] = useState({}); // video id -> cover link
   const [name, setName] = useState('');
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState('');
@@ -31,10 +32,20 @@ export default function Lessons() {
       : `لم تنجح العملية (${e.code || e.message}).`));
   };
   const videosOf = (id) => collection(db, 'lessons', id, 'videos');
+  // a student may only ask for the videos that are shown
+  async function loadVideos(folder) {
+    const all = await list(isAdmin ? videosOf(folder) : query(videosOf(folder), where('hidden', '==', false)));
+    // videos added before the hide button get the field, or students would not find them
+    if (isAdmin) await Promise.all(all.filter((v) => v.hidden === undefined)
+      .map((v) => updateDoc(doc(db, 'lessons', folder, 'videos', v.id), { hidden: false })));
+    setVideos(all);
+    if (all.length) askServer({ action: 'covers', lessonId: folder, ids: all.map((v) => v.id) })
+      .then((r) => setImages(r.covers)).catch(console.error);
+  }
   const loadLessons = () => list(query(collection(db, 'lessons'), where('level', '==', level))).then(setLessons);
   const open = (next) => {
     setLesson(next); setVideos(null); setPlaying(null); setError('');
-    if (next) list(videosOf(next.id)).then(setVideos).catch(fail);
+    if (next) loadVideos(next.id).catch(fail);
   };
 
   useEffect(() => {
@@ -65,8 +76,8 @@ export default function Lessons() {
     setError(''); setProgress(0);
     try {
       const uuid = await uploadVideo(file, (p) => setProgress(Math.round(p)));
-      await addDoc(videosOf(folder), { title: file.name.replace(/\.[^.]+$/, ''), uuid, createdAt: serverTimestamp() });
-      setVideos(await list(videosOf(folder)));
+      await addDoc(videosOf(folder), { title: file.name.replace(/\.[^.]+$/, ''), uuid, hidden: false, createdAt: serverTimestamp() });
+      await loadVideos(folder);
     } catch (err) { fail(err); }
     window.removeEventListener('beforeunload', warn);
     setProgress(null);
@@ -80,6 +91,14 @@ export default function Lessons() {
     try {
       await removeVideo(video);
       setVideos((all) => all.filter((v) => v.id !== video.id));
+    } catch (err) { fail(err); }
+  }
+
+  async function toggle(video) {
+    const hidden = !video.hidden;
+    try {
+      await updateDoc(doc(db, 'lessons', lesson.id, 'videos', video.id), { hidden });
+      setVideos((all) => all.map((v) => (v.id === video.id ? { ...v, hidden } : v)));
     } catch (err) { fail(err); }
   }
 
@@ -148,12 +167,23 @@ export default function Lessons() {
           {!videos ? (!error && <p>جارٍ التحميل…</p>) : videos.length === 0 ? <p>لا توجد فيديوهات بعد.</p> : (
             <ul>
               {videos.map((v) => (
-                <li key={v.id} className="lesson-video">
-                  <strong>{v.title}</strong>
+                <li key={v.id} className={v.hidden ? 'lesson-video is-hidden' : 'lesson-video'}>
                   {playing?.id === v.id
                     ? <iframe src={playing.url} title={v.title} referrerPolicy="origin" allow="autoplay; fullscreen; picture-in-picture; accelerometer; gyroscope" allowFullScreen />
-                    : <button type="button" className="login-btn" onClick={() => play(v)}>تشغيل</button>}
-                  {isAdmin && <button type="button" className="login-btn is-quiet" onClick={() => onDeleteVideo(v)}>حذف</button>}
+                    : (
+                      <button type="button" className="lesson-cover" aria-label={`تشغيل ${v.title}`} onClick={() => play(v)}>
+                        {images[v.id] && <img src={images[v.id]} alt="" loading="lazy" onError={(e) => e.target.remove()} />}
+                        <span aria-hidden="true">▶</span>
+                      </button>
+                    )}
+                  <strong>{v.title}</strong>
+                  {isAdmin && v.hidden && <small>مخفي عن الطلاب</small>}
+                  {isAdmin && (
+                    <div className="lesson-actions">
+                      <button type="button" className="login-btn" onClick={() => toggle(v)}>{v.hidden ? 'إظهار' : 'إخفاء'}</button>
+                      <button type="button" className="login-btn is-quiet" onClick={() => onDeleteVideo(v)}>حذف</button>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

@@ -1070,3 +1070,10 @@ html, body { height: 100%; overflow: hidden; }
 .lesson-folder .icon { width: 28px; height: 28px; flex: none; fill: none; stroke: var(--blue-light); stroke-width: 1.8; }
 .lesson-video { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
 .lesson-video iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; touch-action: manipulation; border-radius: 10px; background: #000; }
+
+.lesson-cover { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 0; border-radius: 10px; background: var(--navy); cursor: pointer; }
+.lesson-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lesson-cover span { position: relative; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: #fff; }
+.lesson-cover:focus-visible { outline: 3px solid var(--blue-light); outline-offset: 2px; }
+.lesson-actions { display: flex; gap: 10px; }
+.lesson-video.is-hidden .lesson-cover, .lesson-video.is-hidden strong { opacity: 0.5; }

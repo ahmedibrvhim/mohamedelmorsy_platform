@@ -6,6 +6,23 @@ import { ADMIN_EMAILS } from '../src/admin.js';
 const API_KEY = 'AIzaSyAffGPMDGvk8Xecxg786gwp_vTntLTOX8g';
 const DOCS = 'https://firestore.googleapis.com/v1/projects/mohamedelmorsy/databases/(default)/documents';
 
+// BunStream's cover links work for 6 hours; keep them for 3 to stay under its request limit
+const covers = new Map(); // uuid -> { url, at }
+const fresh = (uuid) => covers.get(uuid)?.at > Date.now() - 3 * 3600e3;
+
+async function findCovers(uuids) {
+  const key = process.env.BUNSTREAM_READ_KEY;
+  let last = 1;
+  for (let page = 1; key && page <= Math.min(last, 10) && !uuids.every(fresh); page++) {
+    const res = await fetch(`https://bunstream.net/api/integration/v1/lessons?per_page=50&page=${page}`,
+      { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' } });
+    if (!res.ok) { console.error('covers', res.status); break; }
+    const { data, meta } = await res.json();
+    for (const l of data) covers.set(l.uuid, { url: l.thumbnail_url, at: l.thumbnail_url ? Date.now() : 0 });
+    last = meta.last_page;
+  }
+}
+
 export default async function handler(req, res) {
   const reply = (code, data) => res.status(code).json(data);
   if (req.method !== 'POST') return reply(405, {});
@@ -27,6 +44,19 @@ export default async function handler(req, res) {
         body: JSON.stringify({ title: String(filename).replace(/\.[^.]+$/, ''), filename, total_size: size }),
       });
       return reply(started.status, await started.json());
+    }
+
+    if (action === 'covers') {
+      const { lessonId, ids } = req.body;
+      if (!Array.isArray(ids) || ids.length > 100 || ![lessonId, ...ids].every((id) => /^[A-Za-z0-9]+$/.test(id))) return reply(400, {});
+      // each video is read as the caller, so he gets covers only for what he may watch
+      const found = await Promise.all(ids.map(async (id) => {
+        const r = await fetch(`${DOCS}/lessons/${lessonId}/videos/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+        return r.ok ? [id, (await r.json()).fields.uuid.stringValue] : null;
+      }));
+      const mine = found.filter(Boolean);
+      await findCovers(mine.map(([, uuid]) => uuid));
+      return reply(200, { covers: Object.fromEntries(mine.map(([id, uuid]) => [id, covers.get(uuid)?.url || null])) });
     }
 
     if (action === 'play') {
