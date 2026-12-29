@@ -1023,8 +1023,6 @@ html, body { height: 100%; overflow: hidden; }
 .chat-list li.chat-state { align-items: flex-start; }
 .chat-day { align-self: center; margin: 8px 0; color: var(--muted); font-size: 0.8rem; }
 .chat-list li.chat-empty, .chat-empty { align-items: center; margin: auto; padding: 16px; color: var(--muted); text-align: center; }
-.chat-hints { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 8px; }
-.chat-hints button { padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text); font: 600 0.85rem 'Cairo', system-ui, sans-serif; cursor: pointer; }
 .chat-error { padding: 0 12px 6px; color: var(--danger); font-size: 0.85rem; }
 .chat-write { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px max(10px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
 .chat-write textarea { flex: 1; min-width: 0; height: 46px; max-height: 120px; field-sizing: content; padding: 8px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); font: 16px/1.7 'Cairo', system-ui, sans-serif; resize: none; }

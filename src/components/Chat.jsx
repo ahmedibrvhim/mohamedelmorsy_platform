@@ -6,7 +6,6 @@ import { CHECK_MS, DAILY, LINGER_MS, MAX_IMAGE, MAX_TEXT, isBlocked, loadPicture
 
 const loadLive = () => import('../chat.live.js');
 const TEACHER = 'الأستاذ محمد المُرسي';
-const STARTERS = ['عندي سؤال في الدرس', 'ممكن توضيح للواجب؟', 'عندي مشكلة في الاشتراك'];
 const touch = () => window.matchMedia('(pointer: coarse)').matches;
 
 const day = (at) => new Date(at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
@@ -102,7 +101,7 @@ function Picture({ uid, id, onOpen }) {
 }
 
 // Messages and the writing box, the same for both sides.
-function Thread({ id, chat, me, extra, hints, blocked, onFail }) {
+function Thread({ id, chat, me, extra, blocked, onFail }) {
   const draftKey = `chat-draft:${id}`;
   const [text, setText] = useState(() => { try { return sessionStorage.getItem(draftKey) || ''; } catch { return ''; } });
   const [error, setError] = useState('');
@@ -179,11 +178,6 @@ function Thread({ id, chat, me, extra, hints, blocked, onFail }) {
           ? <li className="chat-state">جارٍ الإرسال…</li>
           : seen && <li className="chat-state">{me === 'student' ? 'المستر شاف رسالتك' : 'الطالب شاف ردك'}</li>)}
       </ol>
-      {hints && !blocked && chat !== undefined && messages.length === 0 && (
-        <div className="chat-hints">
-          {STARTERS.map((s) => <button key={s} type="button" onClick={() => setText(s)}>{s}</button>)}
-        </div>
-      )}
       {error && !blocked && <p className="chat-error" role="alert">{error}</p>}
       {me === 'student' && !blocked && chat !== undefined && (
         <p className="chat-left">{left ? `باقي لك ${left.toLocaleString('ar-EG')} من ${DAILY.toLocaleString('ar-EG')} رسائل النهارده` : 'خلصت رسائل النهارده. تقدر تبعت تاني بكرة.'}</p>
@@ -324,7 +318,7 @@ function StudentChat({ uid, profile }) {
   if (!open) return <Launcher count={count} onClick={() => setOpen(true)} />;
   return (
     <Panel title={TEACHER} onClose={() => setOpen(false)}>
-      {failed ? <Failed retry={retry} /> : <Thread id={uid} chat={chat} me="student" hints blocked={blocked} onFail={checkBlocked} extra={(api) => api.studentFields(profile, chat)} />}
+      {failed ? <Failed retry={retry} /> : <Thread id={uid} chat={chat} me="student" blocked={blocked} onFail={checkBlocked} extra={(api) => api.studentFields(profile, chat)} />}
     </Panel>
   );
 }
