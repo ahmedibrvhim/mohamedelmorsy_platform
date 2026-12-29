@@ -5,6 +5,7 @@ import Intro from './pages/Intro.jsx';
 import Home from './pages/Home.jsx';
 import Journey from './pages/Journey.jsx';
 import Login from './pages/Login.jsx';
+import Lessons from './pages/Lessons.jsx';
 import Students from './pages/Students.jsx';
 
 export default function App() {
@@ -16,6 +17,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="home" element={<Home />} />
         <Route path="journey" element={<Journey />} />
+        <Route path="lessons" element={<Lessons />} />
         <Route path="students" element={<Students />} />
         <Route path="login" element={<Login />} />
       </Route>

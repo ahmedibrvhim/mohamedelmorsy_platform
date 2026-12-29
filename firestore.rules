@@ -112,6 +112,21 @@ service cloud.firestore {
         && request.resource.data.sentAt == request.time;
       allow delete: if request.auth != null && isTeacher();
     }
+    // lesson folders: a subscribed student reads his own level only
+    match /lessons/{lesson} {
+      function canSee(level) {
+        let sub = get(/databases/$(database)/documents/subscriptions/$(request.auth.uid)).data;
+        return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.level == level
+          && sub.status == 'active' && sub.paidUntil > request.time;
+      }
+      allow read: if request.auth != null && (isTeacher() || canSee(resource.data.level));
+      allow write: if request.auth != null && isTeacher();
+      match /videos/{video} {
+        allow read: if request.auth != null && (isTeacher()
+          || canSee(get(/databases/$(database)/documents/lessons/$(lesson)).data.level));
+        allow write: if request.auth != null && isTeacher();
+      }
+    }
     match /users/{uid} {
       // a student: four-word name, 11-digit mobile that is also the code, governorate and city
       function validStudent(data) {
