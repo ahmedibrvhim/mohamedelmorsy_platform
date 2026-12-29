@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { statusOf } from '../subscription.js';
 import Payment from './Payment.jsx';
+import Lessons from './Lessons.jsx';
 import Chat from '../components/Chat.jsx';
 
 export default function Journey() {
@@ -35,5 +36,11 @@ export default function Journey() {
     return <Payment />;
   }
 
-  return <Chat />; // the journey content will go here, above the chat
+  // the lesson folders load first; the chat is a button floating over them
+  return (
+    <>
+      <Lessons />
+      <Chat />
+    </>
+  );
 }

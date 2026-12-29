@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { addDoc, collection, deleteDoc, doc, getDocs, query, serverTimestamp, where } from 'firebase/firestore/lite';
 import { db } from '../firebase.js';
 import { askServer, loadScript, uploadVideo } from '../bunstream.js';
 import { useAuth } from '../auth.jsx';
 import { levels } from '../levels.js';
 import { statusOf } from '../subscription.js';
-import Payment from './Payment.jsx';
 import Icon from '../components/Icon.jsx';
 
 const list = async (q) => (await getDocs(q)).docs.map((d) => ({ id: d.id, ...d.data() }))
   .sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
 export default function Lessons() {
   const { loading, signedIn, isAdmin, profile, subscription } = useAuth();
+  const { key } = useLocation(); // changes when the sidebar link is pressed again
   const [chosen, setChosen] = useState(levels[0]);
   const level = isAdmin ? chosen : profile?.level;
   const allowed = signedIn && (isAdmin || statusOf(subscription) === 'active');
@@ -24,7 +24,12 @@ export default function Lessons() {
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState('');
 
-  const fail = (e) => { console.error(e); setError(e.shown || 'لم تنجح العملية. تأكد من الإنترنت وحاول مرة أخرى.'); };
+  const fail = (e) => {
+    console.error(e);
+    setError(e.shown || (e.code === 'permission-denied'
+      ? 'Firebase رفض العملية. انشر ملف firestore.rules الجديد.'
+      : `لم تنجح العملية (${e.code || e.message}).`));
+  };
   const videosOf = (id) => collection(db, 'lessons', id, 'videos');
   const loadLessons = () => list(query(collection(db, 'lessons'), where('level', '==', level))).then(setLessons);
   const open = (next) => {
@@ -35,14 +40,10 @@ export default function Lessons() {
   useEffect(() => {
     open(null); setLessons(null);
     if (allowed && level) loadLessons().catch(fail);
-  }, [allowed, level]);
+  }, [allowed, level, key]);
 
   // needed for the full-screen button on iPhone
   useEffect(() => { loadScript('https://bunstream.net/js/bunstream-embed.js').catch(console.error); }, []);
-
-  if (loading) return <p className="journey">جارٍ التحقق من حسابك…</p>;
-  if (!signedIn) return <Navigate to="/home" replace state={{ needLogin: true }} />;
-  if (!allowed) return <Payment />;
 
   async function addLesson(e) {
     e.preventDefault();

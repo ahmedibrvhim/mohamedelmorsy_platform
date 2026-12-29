@@ -1062,6 +1062,7 @@ html, body { height: 100%; overflow: hidden; }
 .chat-tools .is-blocking { background: #b3261e; border-color: #b3261e; color: #fff; }
 
 /* ── Lesson folders ── */
+.lessons { padding-bottom: 90px; } /* room for the chat button */
 .lessons > .login-btn { align-self: flex-start; }
 .lessons-add { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
 .lesson-folder { width: 100%; display: flex; align-items: center; gap: 12px; padding: 18px; font: 700 1.1rem 'Cairo', sans-serif; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; text-align: start; cursor: pointer; }
