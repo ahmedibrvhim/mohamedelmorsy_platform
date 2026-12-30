@@ -78,6 +78,14 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/chats/$(uid)).data.sentAt == request.time
           && getAfter(/databases/$(database)/documents/chats/$(uid)).data.messages[
                getAfter(/databases/$(database)/documents/chats/$(uid)).data.messages.size() - 1].img == img;
+        // the teacher's picture, also saved together with its message
+        allow create: if request.auth != null && isTeacher()
+          && request.resource.data.keys().hasOnly(['data'])
+          && request.resource.data.data is string
+          && request.resource.data.data.size() <= 200000
+          && request.resource.data.data.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')
+          && getAfter(/databases/$(database)/documents/chats/$(uid)).data.messages[
+               getAfter(/databases/$(database)/documents/chats/$(uid)).data.messages.size() - 1].img == img;
         allow delete: if isOwner() || (request.auth != null && isTeacher());
       }
       allow read: if isOwner() || (request.auth != null && isTeacher());

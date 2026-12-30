@@ -1196,9 +1196,7 @@ html, body { height: 100%; overflow: hidden; }
 .video-screen header { display: flex; align-items: center; gap: 10px; padding: 6px 10px; }
 .video-screen header .lesson-back { padding: 4px 14px; }
 .video-screen header .icon-btn { margin-inline-start: auto; color: #fff; }
-.video-screen h1 { flex: 1; min-width: 0; margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; text-align: center; font: 700 1.15rem/1.6 'El Messiri', 'Cairo', sans-serif; color: #fff; }
 .video-screen header > * { flex-shrink: 0; }
-.video-screen header > h1 { flex-shrink: 1; }
 .video-stage { position: relative; display: flex; flex: 1; min-height: 0; }
 .video-stage iframe { width: 100%; height: 100%; border: 0; touch-action: manipulation; }
 .video-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(circle at center, #14284d 0%, #070d1a 45%, #000 80%); pointer-events: none; }
@@ -1214,6 +1212,7 @@ html, body { height: 100%; overflow: hidden; }
 @keyframes video-pulse { 50% { opacity: 0.3; scale: 0.85; } }
 @media (prefers-reduced-motion: reduce) { .video-spinner::before, .video-spinner::after, .video-dots i { animation: none; } }
 /* a small label over the paused picture, which stays visible */
+.video-stage > .video-retry { position: absolute; top: 10px; right: 10px; padding: 6px 16px; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 999px; background: rgba(0, 0, 0, 0.75); color: #fff; font: inherit; cursor: pointer; }
 .video-stage > .video-paused { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); margin: 0; padding: 4px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.7); white-space: nowrap; pointer-events: none; }
 body:has(.video-screen) { overflow: hidden; }
 /* above the video, and clear of the player's bottom controls */

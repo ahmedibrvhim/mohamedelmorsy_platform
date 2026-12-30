@@ -3,13 +3,19 @@ import { createPortal } from 'react-dom';
 import { clock, currentVideo, setCurrentVideo } from '../videoNow.js';
 import FullscreenButton from './FullscreenButton.jsx';
 
+const PLAY_TRIES = 6; // how many times a video that opened paused is told to play
+const SHOW_AFTER = 8000; // the loading screen never covers the player longer than this
+const STUCK_AFTER = 12000; // no word from the player by now: offer to load it again
+
 // The open video, filling the whole window. The chat button stays on top of it.
 // source = "lessonId/videoId", so a question can point back to this video
 export default function VideoScreen({ source, title, url, onClose }) {
   const frame = useRef(null);
 
   const [pausedAt, setPausedAt] = useState(null); // shown on the video while the chat holds it
-  const [loaded, setLoaded] = useState(''); // the address the player has finished loading
+  const [loaded, setLoaded] = useState(''); // the address whose player is ready to be seen
+  const [stuck, setStuck] = useState(false); // the player never answered
+  const [attempt, setAttempt] = useState(0); // goes up to load the player again
   const hold = useRef(null); // what the open chat asked for, null when the chat is closed
 
   // BunStream's player control: each message is answered with "bunstream:status"
@@ -18,13 +24,31 @@ export default function VideoScreen({ source, title, url, onClose }) {
   };
 
   useEffect(() => {
+    setLoaded('');
+    setStuck(false);
     if (!url) return;
     const origin = new URL(url).origin;
+    let answered = false;
+    let started = false; // once it has played, a pause is the viewer's own
+    let tries = 0;
     const hear = (e) => {
       if (e.origin !== origin || e.source !== frame.current?.contentWindow) return;
       const data = e.data;
+      if (data?.type !== 'bunstream:status') return;
+      // the player is alive, even if its page has not finished loading
+      answered = true;
+      setStuck(false);
+      setLoaded(url);
       const held = hold.current;
-      if (!held || data?.type !== 'bunstream:status' || !Number.isFinite(data.time)) return;
+      if (!held) {
+        if (!data.paused) started = true;
+        else if (!started && tries < PLAY_TRIES) {
+          tries += 1;
+          tell('play');
+        }
+        return;
+      }
+      if (!Number.isFinite(data.time)) return;
       const first = held.wasPlaying === null;
       if (first) held.wasPlaying = !data.paused;
       if (data.paused) held.done = true;
@@ -34,13 +58,20 @@ export default function VideoScreen({ source, title, url, onClose }) {
       setPausedAt(data.paused ? data.time : null);
     };
     window.addEventListener('message', hear);
+    // while the video is starting
+    const start = setInterval(() => !hold.current && !started && tries < PLAY_TRIES && tell('get-status'), 700);
     // asked again every second: the lesson may still be loading, or the student may press play
     const again = setInterval(() => hold.current && tell('get-status'), 1000);
+    const show = setTimeout(() => setLoaded(url), SHOW_AFTER);
+    const giveUp = setTimeout(() => !answered && setStuck(true), STUCK_AFTER);
     return () => {
+      clearInterval(start);
       clearInterval(again);
+      clearTimeout(show);
+      clearTimeout(giveUp);
       window.removeEventListener('message', hear);
     };
-  }, [url]);
+  }, [url, attempt]);
 
   // what the chat button can do with this video
   useEffect(() => {
@@ -64,16 +95,15 @@ export default function VideoScreen({ source, title, url, onClose }) {
   }, [url, title]);
 
   return createPortal(
-    <div className="video-screen" role="region" aria-label={title}>
+    <div className="video-screen" role="region" aria-label="الفيديو">
       <header>
         <button type="button" className="lesson-back" onClick={onClose}><span aria-hidden="true">→</span> رجوع</button>
-        <h1 dir="auto">{title}</h1>
         <FullscreenButton className="icon-btn" />
       </header>
       <div className="video-stage">
         {/* no "fullscreen" permission: the player's own full screen would hide the chat button.
             The sandbox allows no new windows and no leaving the site, so the player cannot open BunStream. */}
-        {url && <iframe key={url} ref={frame} src={url} title={title} onLoad={() => setLoaded(url)} sandbox="allow-scripts allow-same-origin allow-presentation" referrerPolicy="origin" allow="autoplay; picture-in-picture; accelerometer; gyroscope" />}
+        {url && <iframe key={`${url} ${attempt}`} ref={frame} src={url} title="الفيديو" onLoad={() => setLoaded(url)} sandbox="allow-scripts allow-same-origin allow-presentation" referrerPolicy="origin" allow="autoplay; picture-in-picture; accelerometer; gyroscope" />}
         {(!url || loaded !== url) && (
           <div className="video-loading" role="status">
             <span className="video-spinner" aria-hidden="true" />
@@ -81,6 +111,7 @@ export default function VideoScreen({ source, title, url, onClose }) {
             <span className="video-dots" aria-hidden="true"><i /><i /><i /></span>
           </div>
         )}
+        {stuck && <button type="button" className="video-retry" onClick={() => setAttempt((n) => n + 1)}>↻ إعادة تحميل الفيديو</button>}
         {pausedAt !== null && <p className="video-paused" role="status">⏸ الفيديو متوقف عند <bdi>{clock(pausedAt)}</bdi></p>}
       </div>
     </div>,

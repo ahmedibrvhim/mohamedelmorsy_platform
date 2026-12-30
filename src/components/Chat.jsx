@@ -240,12 +240,10 @@ function Thread({ id, chat, me, extra, blocked, onFail, mark, onMark, onWatch })
         </div>
       )}
       {blocked ? <p className="chat-blocked" role="status">المستر أوقف إرسال الرسائل من حسابك.</p> : <div className="chat-write">
-        {me === 'student' && (
-          <label className={left ? 'chat-attach' : 'chat-attach is-off'} aria-label="إرفاق صورة">
-            📷
-            <input type="file" accept="image/*" className="sr-only" onChange={pick} disabled={!left} />
-          </label>
-        )}
+        <label className={left ? 'chat-attach' : 'chat-attach is-off'} aria-label="إرفاق صورة">
+          📷
+          <input type="file" accept="image/*" className="sr-only" onChange={pick} disabled={!left} />
+        </label>
         <textarea
           rows="1"
           maxLength={MAX_TEXT - head.length - (mark?.seconds === null ? 12 : 0)}
