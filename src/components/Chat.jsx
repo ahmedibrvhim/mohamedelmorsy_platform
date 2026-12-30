@@ -12,6 +12,9 @@ const touch = () => window.matchMedia('(pointer: coarse)').matches;
 const day = (at) => new Date(at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
 const time = (at) => new Date(at).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' });
 
+// The student already sees the video's name above the video; the teacher still needs it.
+const withoutTitle = (text) => text.replace(/^(⏱ [\d:]+) — .*/, '$1').replace(/^⏱ (?![\d:]+\n).*\n/, '');
+
 function useVisible() {
   const [visible, setVisible] = useState(!document.hidden);
   useEffect(() => {
@@ -176,7 +179,7 @@ function Thread({ id, chat, me, extra, blocked, onFail, mark, onMark }) {
             <div className="chat-bubble">
               {m.from === 'teacher' && <b className="chat-teacher">★ {TEACHER}</b>}
               {m.img && <Picture uid={id} id={m.img} onOpen={setZoomed} />}
-              {m.text && <p dir="auto">{m.text}</p>}
+              {m.text && <p dir="auto">{me === 'student' ? withoutTitle(m.text) : m.text}</p>}
             </div>
             <small>{time(m.at)}</small>
           </li>
@@ -209,7 +212,6 @@ function Thread({ id, chat, me, extra, blocked, onFail, mark, onMark }) {
               <label>ثانية <input type="number" inputMode="numeric" min="0" max="59" value={mark.sec || ''} onChange={(e) => onMark({ ...mark, sec: e.target.value && String(Math.min(59, e.target.value)) })} /></label>
             </span>
           )}
-          <small dir="auto">{mark.title}</small>
           <button type="button" className="text-btn" onClick={() => onMark(null)}>إزالة</button>
         </div>
       )}

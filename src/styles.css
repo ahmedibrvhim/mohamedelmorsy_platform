@@ -1180,10 +1180,25 @@ html, body { height: 100%; overflow: hidden; }
 .video-screen header { display: flex; align-items: center; gap: 10px; padding: 6px 10px; }
 .video-screen header .lesson-back { padding: 4px 14px; }
 .video-screen header .icon-btn { margin-inline-start: auto; color: #fff; }
-.video-screen iframe { flex: 1; width: 100%; min-height: 0; border: 0; touch-action: manipulation; }
-.video-screen > p { margin: auto; }
+.video-screen h1 { flex: 1; min-width: 0; margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; text-align: center; font: 700 1.15rem/1.6 'El Messiri', 'Cairo', sans-serif; color: #fff; }
+.video-screen header > * { flex-shrink: 0; }
+.video-screen header > h1 { flex-shrink: 1; }
+.video-stage { position: relative; display: flex; flex: 1; min-height: 0; }
+.video-stage iframe { width: 100%; height: 100%; border: 0; touch-action: manipulation; }
+.video-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(circle at center, #14284d 0%, #070d1a 45%, #000 80%); pointer-events: none; }
+.video-loading p { margin: 0; font: 600 1.05rem 'Cairo', system-ui, sans-serif; }
+.video-spinner { position: relative; width: 84px; height: 84px; }
+.video-spinner::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(transparent 20%, #6ea8ff); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); animation: video-spin 1s linear infinite; }
+.video-spinner::after { content: ""; position: absolute; top: 50%; left: 50%; translate: -40% -50%; border-block: 14px solid transparent; border-left: 22px solid #fff; animation: video-pulse 1.4s ease-in-out infinite; }
+.video-dots { display: flex; gap: 6px; }
+.video-dots i { width: 7px; height: 7px; border-radius: 50%; background: #6ea8ff; animation: video-pulse 1.2s ease-in-out infinite; }
+.video-dots i:nth-child(2) { animation-delay: 0.2s; }
+.video-dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes video-spin { to { rotate: 1turn; } }
+@keyframes video-pulse { 50% { opacity: 0.3; scale: 0.85; } }
+@media (prefers-reduced-motion: reduce) { .video-spinner::before, .video-spinner::after, .video-dots i { animation: none; } }
 /* a small label over the paused picture, which stays visible */
-.video-screen > .video-paused { position: absolute; top: calc(60px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); margin: 0; padding: 4px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.7); white-space: nowrap; pointer-events: none; }
+.video-stage > .video-paused { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); margin: 0; padding: 4px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.7); white-space: nowrap; pointer-events: none; }
 body:has(.video-screen) { overflow: hidden; }
 /* above the video, and clear of the player's bottom controls */
 body:has(.video-screen) .chat-launch { z-index: 26; bottom: calc(72px + env(safe-area-inset-bottom)); }

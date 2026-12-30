@@ -8,6 +8,7 @@ export default function VideoScreen({ title, url, onClose }) {
   const frame = useRef(null);
 
   const [pausedAt, setPausedAt] = useState(null); // shown on the video while the chat holds it
+  const [loaded, setLoaded] = useState(''); // the address the player has finished loading
   const hold = useRef(null); // what the open chat asked for, null when the chat is closed
 
   // BunStream's player control: each message is answered with "bunstream:status"
@@ -63,13 +64,21 @@ export default function VideoScreen({ title, url, onClose }) {
     <div className="video-screen" role="region" aria-label={title}>
       <header>
         <button type="button" className="lesson-back" onClick={onClose}><span aria-hidden="true">→</span> رجوع</button>
+        <h1 dir="auto">{title}</h1>
         <FullscreenButton className="icon-btn" />
       </header>
       {/* no "fullscreen" permission: the player's own full screen would hide the chat button */}
-      {url
-        ? <iframe key={url} ref={frame} src={url} title={title} referrerPolicy="origin" allow="autoplay; picture-in-picture; accelerometer; gyroscope" />
-        : <p role="status">جارٍ تحميل الفيديو…</p>}
-      {pausedAt !== null && <p className="video-paused" role="status">⏸ الفيديو متوقف عند <bdi>{clock(pausedAt)}</bdi></p>}
+      <div className="video-stage">
+        {url && <iframe key={url} ref={frame} src={url} title={title} onLoad={() => setLoaded(url)} referrerPolicy="origin" allow="autoplay; picture-in-picture; accelerometer; gyroscope" />}
+        {(!url || loaded !== url) && (
+          <div className="video-loading" role="status">
+            <span className="video-spinner" aria-hidden="true" />
+            <p>جارٍ تحميل الفيديو</p>
+            <span className="video-dots" aria-hidden="true"><i /><i /><i /></span>
+          </div>
+        )}
+        {pausedAt !== null && <p className="video-paused" role="status">⏸ الفيديو متوقف عند <bdi>{clock(pausedAt)}</bdi></p>}
+      </div>
     </div>,
     document.body,
   );
