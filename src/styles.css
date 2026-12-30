@@ -1190,3 +1190,9 @@ body:has(.video-screen) .chat-panel { z-index: 26; }
 .chat-mark span { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .chat-mark input { width: 64px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 16px; }
 .chat-mark small { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
+
+/* ── مفكرتي ── */
+.chat-tools .is-on { background: var(--button); border-color: var(--button); color: #fff; }
+.chat-list li.note { flex-direction: row; align-items: center; gap: 8px; }
+.note-go { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.note-go span { white-space: pre-wrap; overflow-wrap: anywhere; }

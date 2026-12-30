@@ -4,13 +4,13 @@ import { setCurrentVideo } from '../videoNow.js';
 import FullscreenButton from './FullscreenButton.jsx';
 
 // The open video, filling the whole window. The chat button stays on top of it.
-export default function VideoScreen({ title, url, onClose }) {
+export default function VideoScreen({ id, title, url, onClose }) {
   const frame = useRef(null);
 
   const [stopped, setStopped] = useState(false); // the player is taken off the screen
   const [start, setStart] = useState(0); // second to load the player at
   const seconds = useRef(null); // unknown until the player reports it
-  const typed = useRef(0); // the time the student wrote in the chat
+  const typed = useRef(0); // the second of the student's last note
   const removed = useRef(false);
 
   // "player.js" messages: pause the video and follow its time, if the player answers them
@@ -49,8 +49,8 @@ export default function VideoScreen({ title, url, onClose }) {
   // what the chat button can do with this video
   useEffect(() => {
     setCurrentVideo({
+      id,
       title,
-      time: () => seconds.current,
       // a player that never answered cannot be paused, so it is removed: that always stops it
       pause: () => {
         if (seconds.current !== null) return tell('pause');
@@ -58,6 +58,11 @@ export default function VideoScreen({ title, url, onClose }) {
         setStopped(true);
       },
       setStart: (at) => { typed.current = at; },
+      // go to a saved note: a removed player reopens there when the chat closes
+      seek: (at) => {
+        typed.current = at;
+        if (!removed.current) tell('setCurrentTime', at);
+      },
       // brings a removed player back, at the typed time (BunStream reads "#t=")
       resume: () => {
         if (!removed.current) return; // only paused: it kept its place
@@ -67,7 +72,7 @@ export default function VideoScreen({ title, url, onClose }) {
       },
     });
     return () => setCurrentVideo(null);
-  }, [url, title]);
+  }, [url, id, title]);
 
   return createPortal(
     <div className="video-screen" role="region" aria-label={title}>

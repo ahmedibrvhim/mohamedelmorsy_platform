@@ -318,7 +318,7 @@ export default function Lessons() {
           )}
         </>
       )}
-      {playing && <VideoScreen title={playing.title} url={playing.url} onClose={stop} />}
+      {playing && <VideoScreen id={playing.id} title={playing.title} url={playing.url} onClose={stop} />}
     </section>
   );
 }

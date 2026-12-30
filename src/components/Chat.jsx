@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { auth } from '../firebase.js';
 import { useAuth } from '../auth.jsx';
 import Icon from './Icon.jsx';
-import { clock, currentVideo, onVideoChange } from '../videoNow.js';
+import Notebook from './Notebook.jsx';
+import { currentVideo, onVideoChange } from '../videoNow.js';
 import { CHECK_MS, DAILY, LINGER_MS, MAX_IMAGE, MAX_TEXT, isBlocked, loadPicture, remember, sentToday, setBlocked, unreadCount } from '../chat.js';
 
 const loadLive = () => import('../chat.live.js');
@@ -113,13 +114,7 @@ function Thread({ id, chat, me, extra, blocked, onFail, mark, onMark }) {
   const messages = chat?.messages || [];
   const tail = messages[messages.length - 1];
   const left = me === 'student' ? Math.max(0, DAILY - sentToday(chat)) : Infinity;
-  // the moment of the video the question is about; typed by hand if the player did not tell it
-  const seconds = mark ? mark.seconds ?? (mark.min || mark.sec ? Number(mark.min || 0) * 60 + Number(mark.sec || 0) : null) : null;
-  const head = mark ? `⏱ ${seconds === null ? '' : `${clock(seconds)} — `}${mark.title}\n` : '';
-  // the video reopens at this moment
-  useEffect(() => {
-    if (seconds !== null) currentVideo()?.setStart(seconds);
-  }, [seconds]);
+  const head = mark ? `▶ ${mark.title}\n` : ''; // which video the question is about
   const toBottom = () => { list.current.scrollTop = list.current.scrollHeight; };
   const seen = chat && !(me === 'student' ? chat.teacherUnread : chat.studentUnread);
 
@@ -206,14 +201,7 @@ function Thread({ id, chat, me, extra, blocked, onFail, mark, onMark }) {
       )}
       {mark && !blocked && (
         <div className="chat-mark">
-          {mark.seconds !== null ? <b>⏱ سؤالك عند الدقيقة <bdi>{clock(mark.seconds)}</bdi></b> : (
-            <span>
-              <b>⏱ اكتب وقت سؤالك:</b>
-              <label>دقيقة <input type="number" inputMode="numeric" min="0" max="599" value={mark.min || ''} onChange={(e) => onMark({ ...mark, min: e.target.value.slice(0, 3) })} /></label>
-              <label>ثانية <input type="number" inputMode="numeric" min="0" max="59" value={mark.sec || ''} onChange={(e) => onMark({ ...mark, sec: e.target.value && String(Math.min(59, e.target.value)) })} /></label>
-            </span>
-          )}
-          <small dir="auto">{mark.title}</small>
+          <small dir="auto">▶ {mark.title}</small>
           <button type="button" className="text-btn" onClick={() => onMark(null)}>إزالة</button>
         </div>
       )}
@@ -226,7 +214,7 @@ function Thread({ id, chat, me, extra, blocked, onFail, mark, onMark }) {
         )}
         <textarea
           rows="1"
-          maxLength={MAX_TEXT - head.length - (mark?.seconds === null ? 12 : 0)}
+          maxLength={MAX_TEXT - head.length}
           value={text}
           aria-label="رسالتك"
           placeholder="اكتب رسالتك"
@@ -339,8 +327,8 @@ function StudentChat({ uid, profile }) {
     if (unread && reading) loadLive().then((api) => api.markRead(uid, 'studentUnread')).catch(console.error);
   }, [live, open, visible, chat]);
 
-  const [mark, setMark] = useState(null); // { title, seconds } of the video being asked about
-  // a newly opened video starts with the chat closed; a closed video takes its time mark with it
+  const [mark, setMark] = useState(null); // { title } of the video being asked about
+  // a newly opened video starts with the chat closed; a closed video takes its name off the message
   useEffect(() => onVideoChange((video) => {
     if (video) setOpen(false);
     else setMark(null);
@@ -351,12 +339,16 @@ function StudentChat({ uid, profile }) {
     if (!open) currentVideo()?.resume();
   }, [open]);
 
+  const [video, setVideo] = useState(null); // the video under the open chat
+  const [tab, setTab] = useState('chat');
+
   function show() {
     const video = currentVideo();
+    setVideo(video);
+    setTab('chat');
     if (video) {
       video.pause();
-      const at = video.time();
-      setMark({ title: video.title, seconds: at === null ? null : Math.floor(at) });
+      setMark({ title: video.title });
     }
     setOpen(true);
   }
@@ -364,7 +356,15 @@ function StudentChat({ uid, profile }) {
   if (!open) return <Launcher count={count} onClick={show} />;
   return (
     <Panel title={TEACHER} onClose={() => setOpen(false)}>
-      {failed ? <Failed retry={retry} /> : <Thread id={uid} chat={chat} me="student" blocked={blocked} onFail={checkBlocked} extra={(api) => api.studentFields(profile, chat)} mark={mark} onMark={setMark} />}
+      {video && (
+        <div className="chat-tools">
+          {[['chat', 'المحادثة'], ['notes', 'مفكرتي']].map(([key, label]) => (
+            <button key={key} type="button" className={tab === key ? 'is-on' : ''} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>
+          ))}
+        </div>
+      )}
+      {video && tab === 'notes' ? <Notebook uid={uid} video={video} onJump={(at) => { video.seek(at); setOpen(false); }} />
+        : failed ? <Failed retry={retry} /> : <Thread id={uid} chat={chat} me="student" blocked={blocked} onFail={checkBlocked} extra={(api) => api.studentFields(profile, chat)} mark={mark} onMark={setMark} />}
     </Panel>
   );
 }
