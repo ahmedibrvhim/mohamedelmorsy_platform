@@ -1100,3 +1100,10 @@ html, body { height: 100%; overflow: hidden; }
 .folder-card .lesson-open > span:not(.lesson-icon), .folder-card small { color: var(--muted); }
 .folder-card small { font-size: 0.8rem; }
 .folder-card > .login-btn { align-self: flex-end; font-size: 0.8rem; }
+
+/* video cards: cover, title, details, play button */
+.lesson-video { text-align: start; }
+.lesson-video strong { font-size: 1.1rem; }
+.lesson-video p { color: var(--muted); font-size: 0.9rem; }
+.lesson-play { margin-top: auto; width: 100%; padding: 12px; border: 0; border-radius: 12px; background: var(--blue-light); color: var(--navy); font: 700 1rem 'Cairo', sans-serif; cursor: pointer; }
+.folder-card > .lesson-actions { justify-content: flex-end; font-size: 0.8rem; }

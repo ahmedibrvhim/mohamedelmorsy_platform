@@ -132,7 +132,7 @@ export default function Lessons() {
   }
 
   // removes it from the site only: BunStream's API cannot delete a lesson
-  const removeVideo = (video) => deleteDoc(doc(db, 'lessons', lesson.id, 'videos', video.id));
+  const removeVideo = (video, folder = lesson.id) => deleteDoc(doc(db, 'lessons', folder, 'videos', video.id));
 
   async function onDeleteVideo(video) {
     setError('');
@@ -150,11 +150,10 @@ export default function Lessons() {
     } catch (err) { fail(err); }
   }
 
-  async function onDeleteLesson() {
+  async function onDeleteLesson(folder) {
     try {
-      for (const video of await list(videosOf(lesson.id))) await removeVideo(video);
-      await deleteDoc(doc(db, 'lessons', lesson.id));
-      open(null);
+      for (const video of await list(videosOf(folder.id))) await removeVideo(video, folder.id);
+      await deleteDoc(doc(db, 'lessons', folder.id));
       await loadLessons();
     } catch (err) { fail(err); }
   }
@@ -226,7 +225,12 @@ export default function Lessons() {
                     <span>{counts[l.id] ?? '…'} فيديو</span>
                     <small>اضغط للفتح</small>
                   </button>
-                  {isAdmin && <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => edit('folder', l)}>✏️ تعديل</button>}
+                  {isAdmin && (
+                    <div className="lesson-actions">
+                      <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => edit('folder', l)}>✏️ تعديل</button>
+                      <DeleteButton disabled={busy} onDelete={() => onDeleteLesson(l)} />
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
@@ -239,7 +243,6 @@ export default function Lessons() {
           {isAdmin && !draft && (
             <div className="lesson-actions">
               <button type="button" className="login-btn" onClick={() => edit('video')}>➕ إضافة فيديو</button>
-              <DeleteButton label="🗑️ حذف الدرس وكل فيديوهاته" disabled={busy} onDelete={onDeleteLesson} />
             </div>
           )}
           {form}
@@ -252,11 +255,11 @@ export default function Lessons() {
                     : (
                       <button type="button" className="lesson-cover" aria-label={`تشغيل ${v.title}`} onClick={() => play(v)}>
                         {(v.cover || images[v.id]) && <img src={v.cover || images[v.id]} alt="" loading="lazy" />}
-                        <span aria-hidden="true">▶</span>
                       </button>
                     )}
                   <strong>{v.title}</strong>
                   {v.details && <p>{v.details}</p>}
+                  {playing?.id !== v.id && <button type="button" className="lesson-play" onClick={() => play(v)}>▶️ تشغيل الفيديو</button>}
                   {isAdmin && v.hidden && <small>🙈 مخفي عن الطلاب</small>}
                   {isAdmin && (
                     <div className="lesson-actions">
