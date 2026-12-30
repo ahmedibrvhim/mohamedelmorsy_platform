@@ -77,7 +77,7 @@ export default function Sidebar({ open, onClose }) {
         )}
 
         <nav className="sidebar-links" aria-label="القائمة الجانبية">
-          {[...(onJourney.current ? journeyLinks : []), ...links, ...(isAdmin ? adminLinks : [])].map(({ to, label, icon }, i) => (
+          {[...links, ...(isAdmin ? adminLinks : []), ...(onJourney.current ? journeyLinks : [])].map(({ to, label, icon }, i) => (
             <NavLink key={to} to={to} onClick={onClose} style={{ '--i': i }}>
               <Icon name={icon} />
               {label}

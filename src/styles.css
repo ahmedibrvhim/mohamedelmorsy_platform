@@ -1090,3 +1090,13 @@ html, body { height: 100%; overflow: hidden; }
 .lesson-actions { flex-wrap: wrap; }
 .lesson-error { position: sticky; top: 80px; z-index: 5; padding: 12px; background: var(--surface); border: 1px solid #e5484d; border-radius: 12px; }
 .login-btn.is-danger { background: #c62a2f; color: #fff; }
+
+/* الدروس cards */
+.lesson-card:has(.lesson-open) { border-color: var(--blue-light); transition: transform 0.2s, box-shadow 0.2s; }
+.lesson-card:has(.lesson-open):hover { transform: translateY(-4px); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3); }
+.lesson-open { align-items: center; text-align: center; }
+.lesson-open .lesson-thumb { width: 100%; aspect-ratio: 5 / 2; background: linear-gradient(135deg, var(--navy), var(--blue-light)); }
+.lesson-open strong { font-size: 1.2rem; }
+.lesson-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.lesson-chips > span { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 0.85rem; }
+.lesson-go { width: 100%; padding: 8px; border-radius: 10px; border: 1px dashed var(--blue-light); font-weight: 700; }
