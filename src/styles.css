@@ -1107,3 +1107,16 @@ html, body { height: 100%; overflow: hidden; }
 .lesson-video p { color: var(--muted); font-size: 0.9rem; }
 .lesson-play { margin-top: auto; width: 100%; padding: 12px; border: 0; border-radius: 12px; background: var(--blue-light); color: var(--navy); font: 700 1rem 'Cairo', sans-serif; cursor: pointer; }
 .folder-card > .lesson-actions { justify-content: flex-end; font-size: 0.8rem; }
+
+/* lessons page layout */
+.students.lessons { width: min(1100px, 100%); max-width: 1100px; margin-inline: auto; align-items: stretch; }
+.lesson-nav { align-self: flex-start; }
+.lesson-back { display: inline-flex; align-items: center; gap: 10px; padding: 10px 20px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font: 700 0.95rem 'Cairo', sans-serif; cursor: pointer; }
+.lesson-back span { font-size: 1.3rem; line-height: 1; transition: transform 0.2s; }
+.lesson-back:hover { border-color: var(--blue-light); }
+.lesson-back:hover span { transform: translateX(4px); }
+.lesson-head { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 20px; text-align: start; background: var(--surface); border: 1px solid var(--line); border-inline-start: 4px solid var(--blue-light); border-radius: 20px; }
+.lesson-head > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lesson-head h1 { margin: 0; font-size: 1.6rem; }
+.lesson-head small { color: var(--muted); }
+.lesson-form { align-self: center; box-sizing: border-box; }

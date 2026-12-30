@@ -198,16 +198,19 @@ export default function Lessons() {
 
   return (
     <section className="students lessons">
-      <h1>📚 المحاضرات والدروس</h1>
-      {isAdmin && !lesson ? (
-        <label className="field">🎓 الصف
-          <select value={chosen} disabled={busy} onChange={(e) => setChosen(e.target.value)}>
-            {levels.map((l) => <option key={l}>{l}</option>)}
-          </select>
-        </label>
-      ) : <p>🎓 {level}</p>}
-
-      <h2 className="lesson-title">📁 مجلد الدروس</h2>
+      {!lesson && (
+        <>
+          <h1>📚 المحاضرات والدروس</h1>
+          {isAdmin && (
+            <label className="field">🎓 الصف
+              <select value={chosen} disabled={busy} onChange={(e) => setChosen(e.target.value)}>
+                {levels.map((l) => <option key={l}>{l}</option>)}
+              </select>
+            </label>
+          )}
+          <h2 className="lesson-title">📁 مجلد الدروس</h2>
+        </>
+      )}
 
       {error && <p role="alert" className="lesson-error">⚠️ {error}</p>}
 
@@ -238,13 +241,19 @@ export default function Lessons() {
         </>
       ) : (
         <>
-          <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => open(null)}>➡️ رجوع للدروس</button>
-          <h2>📂 {lesson.name}</h2>
-          {isAdmin && !draft && (
-            <div className="lesson-actions">
-              <button type="button" className="login-btn" onClick={() => edit('video')}>➕ إضافة فيديو</button>
+          <nav className="lesson-nav" aria-label="مسار الصفحة">
+            <button type="button" className="lesson-back" disabled={busy} onClick={() => open(null)}>
+              <span aria-hidden="true">→</span> رجوع للدروس
+            </button>
+          </nav>
+          <header className="lesson-head">
+            <span className="lesson-icon" aria-hidden="true">📂</span>
+            <div>
+              <h1>{lesson.name}</h1>
+              <small>{videos ? videos.length : '…'} فيديو</small>
             </div>
-          )}
+            {isAdmin && !draft && <button type="button" className="login-btn" onClick={() => edit('video')}>➕ إضافة فيديو</button>}
+          </header>
           {form}
           {!videos ? (!error && <p>جارٍ التحميل…</p>) : videos.length === 0 ? <p>📭 لا توجد فيديوهات بعد.</p> : (
             <ul className="lesson-grid">
