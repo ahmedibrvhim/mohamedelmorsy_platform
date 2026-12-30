@@ -57,7 +57,6 @@ export default function Lessons() {
   const [files, setFiles] = useState(null); // the PDFs of the open folder
   const [ready, setReady] = useState(null); // { id, url } of a loaded PDF
   const [draft, setDraft] = useState(null); // the form: { type, id, title, details, cover, file }
-  const [shownFolder, setShownFolder] = useState(true); // مجلد الدروس starts open
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState('');
 
@@ -271,28 +270,23 @@ export default function Lessons() {
         </label>
       ) : <p>🎓 {level}</p>}
 
-      <button type="button" className="lesson-section" aria-expanded={shownFolder} onClick={() => setShownFolder(!shownFolder)}>
-        <span>🗂️ مجلد الدروس</span><span aria-hidden="true">{shownFolder ? '▾' : '◂'}</span>
-      </button>
+      <h2 className="lesson-title">📁 مجلد الدروس</h2>
 
       {error && <p role="alert" className="lesson-error">⚠️ {error}</p>}
 
-      {shownFolder && (!lesson ? (
+      {!lesson ? (
         <>
           {isAdmin && !draft && <button type="button" className="login-btn" onClick={() => edit('folder')}>➕ إضافة درس</button>}
           {form}
           {!lessons ? (!error && <p>جارٍ التحميل…</p>) : lessons.length === 0 ? <p>📭 لا توجد دروس هنا بعد.</p> : (
             <ul className="lesson-grid">
               {lessons.map((l) => (
-                <li key={l.id} className="lesson-card">
+                <li key={l.id} className="lesson-card folder-card">
                   <button type="button" className="lesson-open" disabled={busy} onClick={() => open(l)}>
-                    <span className="lesson-thumb" aria-hidden="true">📘</span>
+                    <span className="lesson-icon" aria-hidden="true">📁</span>
                     <strong>{l.name}</strong>
-                    <span className="lesson-chips">
-                      <span>🎬 فيديوهات: {counts[l.id]?.videos ?? '…'}</span>
-                      <span>📄 ملفات PDF: {counts[l.id]?.files ?? '…'}</span>
-                    </span>
-                    <span className="lesson-go">👆 اضغط للفتح</span>
+                    <span>{counts[l.id]?.videos ?? '…'} فيديو · {counts[l.id]?.files ?? '…'} PDF</span>
+                    <small>اضغط للفتح</small>
                   </button>
                   {isAdmin && <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => edit('folder', l)}>✏️ تعديل</button>}
                 </li>
@@ -357,7 +351,7 @@ export default function Lessons() {
             </ul>
           )}
         </>
-      ))}
+      )}
     </section>
   );
 }
