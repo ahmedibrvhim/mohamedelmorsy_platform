@@ -23,11 +23,12 @@ async function toCover(file) {
 }
 
 // asks on the page itself: some phone browsers block the confirm() window
-function DeleteButton({ onDelete, disabled, label = '🗑️ حذف' }) {
+function DeleteButton({ onDelete, disabled, warning, label = '🗑️ حذف' }) {
   const [sure, setSure] = useState(false);
   if (!sure) return <button type="button" className="login-btn is-quiet" disabled={disabled} onClick={() => setSure(true)}>{label}</button>;
   return (
     <>
+      {warning && <small role="alert">⚠️ {warning}</small>}
       <button type="button" className="login-btn is-danger" disabled={disabled} onClick={() => { setSure(false); onDelete(); }}>تأكيد الحذف</button>
       <button type="button" className="login-btn is-quiet" onClick={() => setSure(false)}>إلغاء</button>
     </>
@@ -49,6 +50,7 @@ export default function Lessons() {
   const [draft, setDraft] = useState(null); // the form: { type, id, title, details, cover, file }
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState('');
+  const [blocked, setBlocked] = useState(null); // folder that still has videos, so it cannot be deleted
 
   const fail = (e) => {
     console.error(e);
@@ -75,7 +77,7 @@ export default function Lessons() {
       .then((entries) => setCounts(Object.fromEntries(entries)));
   }
   const open = (next) => {
-    setLesson(next); setDraft(null); setVideos(null); setPlaying(null); setError('');
+    setLesson(next); setDraft(null); setVideos(null); setPlaying(null); setError(''); setBlocked(null);
     if (next) {
       loadVideos(next.id).catch(fail);
     } else if (lesson) loadLessons().catch(fail); // refresh the counts
@@ -132,12 +134,10 @@ export default function Lessons() {
   }
 
   // removes it from the site only: BunStream's API cannot delete a lesson
-  const removeVideo = (video, folder = lesson.id) => deleteDoc(doc(db, 'lessons', folder, 'videos', video.id));
-
   async function onDeleteVideo(video) {
     setError('');
     try {
-      await removeVideo(video);
+      await deleteDoc(doc(db, 'lessons', lesson.id, 'videos', video.id));
       setVideos((all) => all.filter((v) => v.id !== video.id));
     } catch (err) { fail(err); }
   }
@@ -150,9 +150,17 @@ export default function Lessons() {
     } catch (err) { fail(err); }
   }
 
+  // a folder is deleted only when it is empty
   async function onDeleteLesson(folder) {
+    setError(''); setBlocked(null);
     try {
-      for (const video of await list(videosOf(folder.id))) await removeVideo(video, folder.id);
+      // asks Firebase again: the number on the card may be old
+      const left = await list(videosOf(folder.id));
+      if (left.length) {
+        setCounts((all) => ({ ...all, [folder.id]: left.length }));
+        setBlocked(folder.id);
+        return;
+      }
       await deleteDoc(doc(db, 'lessons', folder.id));
       await loadLessons();
     } catch (err) { fail(err); }
@@ -231,8 +239,13 @@ export default function Lessons() {
                   {isAdmin && (
                     <div className="lesson-actions">
                       <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => edit('folder', l)}>✏️ تعديل</button>
-                      <DeleteButton disabled={busy} onDelete={() => onDeleteLesson(l)} />
+                      {counts[l.id] > 0
+                        ? <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => setBlocked(l.id)}>🗑️ حذف</button>
+                        : <DeleteButton disabled={busy} onDelete={() => onDeleteLesson(l)} />}
                     </div>
+                  )}
+                  {isAdmin && blocked === l.id && (
+                    <p role="alert" className="lesson-error">⚠️ لا يمكن حذف الدرس وبه فيديوهات. افتح الدرس واحذف كل الفيديوهات أولًا.</p>
                   )}
                 </li>
               ))}
@@ -274,7 +287,8 @@ export default function Lessons() {
                     <div className="lesson-actions">
                       <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => edit('video', v)}>✏️ تعديل</button>
                       <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => toggle(v)}>{v.hidden ? '👁️ إظهار' : '🙈 إخفاء'}</button>
-                      <DeleteButton disabled={busy} onDelete={() => onDeleteVideo(v)} />
+                      <DeleteButton disabled={busy} onDelete={() => onDeleteVideo(v)}
+                        warning="الحذف هنا من الموقع فقط. احذف الفيديو من لوحة BunStream أيضًا." />
                     </div>
                   )}
                 </li>

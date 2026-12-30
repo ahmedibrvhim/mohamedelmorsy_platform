@@ -1089,6 +1089,8 @@ html, body { height: 100%; overflow: hidden; }
 .lesson-actions { flex-wrap: wrap; }
 .lesson-error { position: sticky; top: 80px; z-index: 5; padding: 12px; background: var(--surface); border: 1px solid #e5484d; border-radius: 12px; }
 .login-btn.is-danger { background: #c62a2f; color: #fff; }
+.lesson-card .lesson-error { position: static; }
+.lesson-actions > small { flex-basis: 100%; }
 
 /* الدروس cards */
 .lesson-title { align-self: flex-start; font-size: 1.3rem; }
