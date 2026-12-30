@@ -427,7 +427,8 @@ function TeacherChat({ uid }) {
   const [watching, setWatching] = useState(null); // the video opened from a student's question
   async function watch({ lessonId, videoId, name, seconds }) {
     const { url } = await askServer({ action: 'play', lessonId, videoId });
-    setWatching({ source: `${lessonId}/${videoId}`, title: name, url: `${url}#t=${seconds}` });
+    // a new visit number on every press reloads the player, even for the video already open
+    setWatching({ visit: Date.now(), source: `${lessonId}/${videoId}`, title: name, url: `${url}#t=${seconds}` });
   }
   // the action waiting for "yes" ('delete' or 'block'); asked inside the window, because some phones block the browser's pop-up box
   const [asked, setAsked] = useState('');
@@ -483,7 +484,7 @@ function TeacherChat({ uid }) {
     if (!open) currentVideo()?.resume();
   }, [open]);
 
-  const screen = watching && <VideoScreen {...watching} onClose={() => setWatching(null)} />;
+  const screen = watching && <VideoScreen key={watching.visit} {...watching} onClose={() => setWatching(null)} />;
   if (!open) return <>{screen}<Launcher count={count} onClick={() => { currentVideo()?.pause(); setOpen(true); }} /></>;
   return (
     <>{screen}
