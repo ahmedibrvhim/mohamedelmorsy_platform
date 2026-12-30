@@ -205,7 +205,7 @@ export default function Lessons() {
   );
 
   return (
-    <section className="students lessons">
+    <section className={lesson ? 'students lessons has-videos' : 'students lessons'}>
       {!lesson && (
         <>
           <h1>📚 المحاضرات والدروس</h1>
@@ -279,18 +279,20 @@ export default function Lessons() {
                         {(v.cover || images[v.id]) && <img src={v.cover || images[v.id]} alt="" loading="lazy" />}
                       </button>
                     )}
-                  <strong>{v.title}</strong>
-                  {v.details && <p>{v.details}</p>}
-                  {playing?.id !== v.id && <button type="button" className="lesson-play" onClick={() => play(v)}>▶️ تشغيل الفيديو</button>}
-                  {isAdmin && v.hidden && <small>🙈 مخفي عن الطلاب</small>}
-                  {isAdmin && (
-                    <div className="lesson-actions">
-                      <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => edit('video', v)}>✏️ تعديل</button>
-                      <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => toggle(v)}>{v.hidden ? '👁️ إظهار' : '🙈 إخفاء'}</button>
-                      <DeleteButton disabled={busy} onDelete={() => onDeleteVideo(v)}
-                        warning="الحذف هنا من الموقع فقط. احذف الفيديو من لوحة BunStream أيضًا." />
-                    </div>
-                  )}
+                  <div className="video-body">
+                    <strong>{v.title}</strong>
+                    {v.details && <p>{v.details}</p>}
+                    {playing?.id !== v.id && <button type="button" className="lesson-play" onClick={() => play(v)}>▶️ تشغيل الفيديو</button>}
+                    {isAdmin && v.hidden && <small className="video-badge">🙈 مخفي عن الطلاب</small>}
+                    {isAdmin && (
+                      <div className="lesson-actions">
+                        <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => edit('video', v)}>✏️ تعديل</button>
+                        <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => toggle(v)}>{v.hidden ? '👁️ إظهار' : '🙈 إخفاء'}</button>
+                        <DeleteButton disabled={busy} onDelete={() => onDeleteVideo(v)}
+                          warning="الحذف هنا من الموقع فقط. احذف الفيديو من لوحة BunStream أيضًا." />
+                      </div>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>

@@ -1122,3 +1122,55 @@ html, body { height: 100%; overflow: hidden; }
 .lesson-head h1 { margin: 0; font-size: 1.6rem; }
 .lesson-head small { color: var(--muted); }
 .lesson-form { align-self: center; box-sizing: border-box; }
+
+/* video cards */
+.students.lessons.has-videos { width: min(1280px, 100%); max-width: none; }
+.lessons.has-videos ul.lesson-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 24px; }
+.lesson-card.lesson-video { position: relative; gap: 0; padding: 0; overflow: hidden; border-radius: 22px;
+  background: linear-gradient(180deg, rgba(var(--glow), 0.1), transparent 55%), var(--surface);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s; }
+:root[data-theme='light'] .lesson-card.lesson-video { box-shadow: 0 12px 28px rgba(6, 48, 63, 0.13); }
+.lesson-video .lesson-cover, .lesson-video iframe { flex: none; border-radius: 0; }
+.lesson-video .lesson-cover { padding: 0; background: radial-gradient(circle at 50% 40%, rgba(var(--glow), 0.45), var(--navy) 70%); }
+.lesson-video .lesson-cover img { transition: transform 0.45s; }
+/* shade, round play badge and its triangle */
+.lesson-video .lesson-cover::before, .lesson-video .lesson-cover::after { content: ''; position: absolute; }
+.lesson-video .lesson-cover::before { inset: 0; z-index: 1; background: linear-gradient(transparent 45%, rgba(3, 6, 17, 0.55)); }
+.lesson-video .lesson-cover::after { z-index: 2; top: 50%; left: 50%; width: 68px; height: 68px; translate: -50% -50%; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.6);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M8 5.5v13l11-6.5z'/%3E%3C/svg%3E") center / 46% no-repeat, rgba(3, 6, 17, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: scale 0.25s, background-color 0.25s; }
+.lesson-video .lesson-cover:focus-visible { outline-offset: -3px; }
+.video-body { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 18px; }
+.lesson-video .video-body strong { font-size: 1.2rem; line-height: 1.6; }
+.lesson-video .video-body p { margin: 0; line-height: 1.8; font-size: 0.95rem; }
+.video-badge { align-self: flex-start; padding: 3px 12px; border: 1px solid var(--line); border-radius: 999px; background: rgba(var(--glow), 0.14); }
+.lesson-video .lesson-play { min-height: 50px; border-radius: 14px; background: var(--button); color: #fff; box-shadow: 0 8px 20px rgba(var(--glow), 0.3); }
+.lesson-video .lesson-play:focus-visible { outline: 3px solid var(--blue-light); outline-offset: 2px; }
+.lesson-video .lesson-play:active, .lesson-video .lesson-cover:active::after { scale: 0.97; }
+.lesson-video .lesson-actions { gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.lesson-video .lesson-actions .login-btn { flex: 1; min-height: 44px; padding-inline: 8px; font-size: 0.9rem; white-space: nowrap; }
+@media (hover: hover) {
+  .lesson-card.lesson-video:hover { transform: translateY(-4px); border-color: var(--blue-light); box-shadow: 0 22px 44px rgba(var(--glow), 0.24); }
+  .lesson-video .lesson-cover:hover img { transform: scale(1.05); }
+  .lesson-video .lesson-cover:hover::after { scale: 1.1; background-color: var(--blue); }
+  .lesson-video .lesson-play:hover { filter: brightness(1.12); }
+}
+/* touch screens: bigger targets */
+@media (pointer: coarse) and (min-width: 700px) {
+  .lesson-video .lesson-cover::after { width: 84px; height: 84px; }
+  .lesson-video .lesson-play { min-height: 60px; font-size: 1.15rem; }
+  .lesson-video .lesson-actions .login-btn { min-height: 54px; font-size: 1rem; }
+}
+/* large screens */
+@media (min-width: 1600px) and (min-height: 800px) {
+  .students.lessons.has-videos { width: min(1760px, 92vw); }
+  .lessons.has-videos ul.lesson-grid { grid-template-columns: repeat(auto-fill, minmax(480px, 1fr)); gap: 32px; }
+  .video-body { padding: 26px; gap: 16px; }
+  .lesson-video .video-body strong { font-size: 1.5rem; }
+  .lesson-video .video-body p { font-size: 1.15rem; }
+  .lesson-video .lesson-cover::after { width: 96px; height: 96px; }
+  .lesson-video .lesson-play { min-height: 64px; font-size: 1.25rem; }
+  .lesson-video .lesson-actions .login-btn { min-height: 56px; font-size: 1.1rem; }
+}
+@media (prefers-reduced-motion: reduce) { .lesson-card.lesson-video, .lesson-video .lesson-cover img, .lesson-video .lesson-cover::after { transition: none; } }
