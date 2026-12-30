@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { links, adminLinks } from '../links.js';
+import { links, adminLinks, journeyLinks } from '../links.js';
 import Icon from './Icon.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import FullscreenButton from './FullscreenButton.jsx';
@@ -22,6 +22,8 @@ export default function Sidebar({ open, onClose }) {
   const shown = useRef(wanted);
   if (open) shown.current = wanted;
   const showCard = shown.current;
+  const onJourney = useRef(false);
+  if (open) onJourney.current = /^\/journey\/?$/.test(pathname);
 
   useEffect(() => {
     if (!open) return;
@@ -75,7 +77,7 @@ export default function Sidebar({ open, onClose }) {
         )}
 
         <nav className="sidebar-links" aria-label="القائمة الجانبية">
-          {[...links, ...(isAdmin ? adminLinks : [])].map(({ to, label, icon }, i) => (
+          {[...(onJourney.current ? journeyLinks : []), ...links, ...(isAdmin ? adminLinks : [])].map(({ to, label, icon }, i) => (
             <NavLink key={to} to={to} onClick={onClose} style={{ '--i': i }}>
               <Icon name={icon} />
               {label}
