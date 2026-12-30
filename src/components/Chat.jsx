@@ -387,10 +387,10 @@ function StudentChat({ uid, profile }) {
   }, [live, open, visible, chat]);
 
   const [mark, setMark] = useState(null); // { title, seconds } of the video being asked about
-  // a newly opened video starts with the chat closed; a closed video takes its time mark with it
-  useEffect(() => onVideoChange((video) => {
-    if (video) setOpen(false);
-    else setMark(null);
+  // opening or leaving a video closes the chat
+  useEffect(() => onVideoChange(() => {
+    setOpen(false);
+    setMark(null);
   }), []);
 
   // closing the chat plays the video again
@@ -478,7 +478,7 @@ function TeacherChat({ uid }) {
     if (open && visible && chat?.teacherUnread) loadLive().then((api) => api.markRead(chat.id, 'teacherUnread')).catch(console.error);
   }, [open, visible, chat]);
 
-  useEffect(() => onVideoChange((video) => { if (video) close(); }), []);
+  useEffect(() => onVideoChange(() => close()), []);
   useEffect(() => {
     if (!open) currentVideo()?.resume();
   }, [open]);
