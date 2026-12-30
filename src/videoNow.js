@@ -1,5 +1,5 @@
 // Links the video on the screen with the chat button floating over it.
-let video = null; // { title, time(), pause(), setStart(), resume() } while a video is open
+let video = null; // { title, pause(onTime), resume() } while a video is open
 const listeners = new Set();
 
 export const currentVideo = () => video;

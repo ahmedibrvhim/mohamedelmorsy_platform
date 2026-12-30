@@ -1,69 +1,59 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { setCurrentVideo } from '../videoNow.js';
+import { clock, setCurrentVideo } from '../videoNow.js';
 import FullscreenButton from './FullscreenButton.jsx';
 
 // The open video, filling the whole window. The chat button stays on top of it.
 export default function VideoScreen({ title, url, onClose }) {
   const frame = useRef(null);
 
-  const [stopped, setStopped] = useState(false); // the player is taken off the screen
-  const [start, setStart] = useState(0); // second to load the player at
-  const seconds = useRef(null); // unknown until the player reports it
-  const typed = useRef(0); // the time the student wrote in the chat
-  const removed = useRef(false);
+  const [pausedAt, setPausedAt] = useState(null); // shown on the video while the chat holds it
+  const hold = useRef(null); // what the open chat asked for, null when the chat is closed
 
-  // "player.js" messages: pause the video and follow its time, if the player answers them
-  const tell = (method, value) => {
-    if (url) frame.current?.contentWindow?.postMessage(JSON.stringify({ context: 'player.js', version: '0.0.11', method, value, listener: 'lesson' }), new URL(url).origin);
+  // BunStream's player control: each message is answered with "bunstream:status"
+  const tell = (type) => {
+    if (url) frame.current?.contentWindow?.postMessage({ type: `bunstream:${type}` }, new URL(url).origin);
   };
 
   useEffect(() => {
-    seconds.current = null;
-    const node = frame.current;
-    if (!node) return;
+    if (!url) return;
     const origin = new URL(url).origin;
-    const listen = () => tell('addEventListener', 'timeupdate');
     const hear = (e) => {
-      if (e.origin !== origin || e.source !== node.contentWindow) return;
-      let data = e.data;
-      if (typeof data === 'string') {
-        try { data = JSON.parse(data); } catch { return; }
-      }
-      if (data?.context !== 'player.js') return;
-      if (data.event === 'ready') listen();
-      if (data.event === 'timeupdate' && Number.isFinite(data.value?.seconds)) seconds.current = data.value.seconds;
+      if (e.origin !== origin || e.source !== frame.current?.contentWindow) return;
+      const data = e.data;
+      const held = hold.current;
+      if (!held || data?.type !== 'bunstream:status' || !Number.isFinite(data.time)) return;
+      const first = held.wasPlaying === null;
+      if (first) held.wasPlaying = !data.paused;
+      if (data.paused) held.done = true;
+      else if (!held.done) tell('pause');
+      // while it plays again (the student pressed play), the question keeps its old time
+      if (first || data.paused) held.onTime?.(Math.floor(data.time));
+      setPausedAt(data.paused ? data.time : null);
     };
     window.addEventListener('message', hear);
-    // the player inside may start later than its page: keep asking until it reports the time
-    const loaded = () => { tell('addEventListener', 'ready'); listen(); };
-    node.addEventListener('load', loaded);
-    const again = setInterval(() => (seconds.current === null ? loaded() : clearInterval(again)), 1000);
+    // asked again every second: the lesson may still be loading, or the student may press play
+    const again = setInterval(() => hold.current && tell('get-status'), 1000);
     return () => {
       clearInterval(again);
       window.removeEventListener('message', hear);
-      node.removeEventListener('load', loaded);
     };
-  }, [url, stopped]);
+  }, [url]);
 
   // what the chat button can do with this video
   useEffect(() => {
     setCurrentVideo({
       title,
-      time: () => seconds.current,
-      // a player that never answered cannot be paused, so it is removed: that always stops it
-      pause: () => {
-        if (seconds.current !== null) return tell('pause');
-        removed.current = true;
-        setStopped(true);
+      // pauses in place; onTime gets the second the video stopped at
+      pause: (onTime) => {
+        hold.current = { onTime, wasPlaying: null, done: false };
+        tell('get-status'); // first, to know whether it was playing
       },
-      setStart: (at) => { typed.current = at; },
-      // brings a removed player back, at the typed time (BunStream reads "#t=")
+      // plays again only if opening the chat is what stopped it
       resume: () => {
-        if (!removed.current) return; // only paused: it kept its place
-        removed.current = false;
-        setStart(typed.current);
-        setStopped(false);
+        if (hold.current?.wasPlaying) tell('play');
+        hold.current = null;
+        setPausedAt(null);
       },
     });
     return () => setCurrentVideo(null);
@@ -76,9 +66,10 @@ export default function VideoScreen({ title, url, onClose }) {
         <FullscreenButton className="icon-btn" />
       </header>
       {/* no "fullscreen" permission: the player's own full screen would hide the chat button */}
-      {url && !stopped
-        ? <iframe key={url} ref={frame} src={start > 0 ? `${url}#t=${start}` : url} title={title} referrerPolicy="origin" allow="autoplay; picture-in-picture; accelerometer; gyroscope" />
-        : <p role="status">{stopped ? '⏸ الفيديو متوقف' : 'جارٍ تحميل الفيديو…'}</p>}
+      {url
+        ? <iframe key={url} ref={frame} src={url} title={title} referrerPolicy="origin" allow="autoplay; picture-in-picture; accelerometer; gyroscope" />
+        : <p role="status">جارٍ تحميل الفيديو…</p>}
+      {pausedAt !== null && <p className="video-paused" role="status">⏸ الفيديو متوقف عند <bdi>{clock(pausedAt)}</bdi></p>}
     </div>,
     document.body,
   );

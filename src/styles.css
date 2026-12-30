@@ -1182,6 +1182,8 @@ html, body { height: 100%; overflow: hidden; }
 .video-screen header .icon-btn { margin-inline-start: auto; color: #fff; }
 .video-screen iframe { flex: 1; width: 100%; min-height: 0; border: 0; touch-action: manipulation; }
 .video-screen > p { margin: auto; }
+/* a small label over the paused picture, which stays visible */
+.video-screen > .video-paused { position: absolute; top: calc(60px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); margin: 0; padding: 4px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.7); white-space: nowrap; pointer-events: none; }
 body:has(.video-screen) { overflow: hidden; }
 /* above the video, and clear of the player's bottom controls */
 body:has(.video-screen) .chat-launch { z-index: 26; bottom: calc(72px + env(safe-area-inset-bottom)); }

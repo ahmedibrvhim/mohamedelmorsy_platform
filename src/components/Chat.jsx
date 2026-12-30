@@ -116,10 +116,6 @@ function Thread({ id, chat, me, extra, blocked, onFail, mark, onMark }) {
   // the moment of the video the question is about; typed by hand if the player did not tell it
   const seconds = mark ? mark.seconds ?? (mark.min || mark.sec ? Number(mark.min || 0) * 60 + Number(mark.sec || 0) : null) : null;
   const head = mark ? `⏱ ${seconds === null ? '' : `${clock(seconds)} — `}${mark.title}\n` : '';
-  // the video reopens at this moment
-  useEffect(() => {
-    if (seconds !== null) currentVideo()?.setStart(seconds);
-  }, [seconds]);
   const toBottom = () => { list.current.scrollTop = list.current.scrollHeight; };
   const seen = chat && !(me === 'student' ? chat.teacherUnread : chat.studentUnread);
 
@@ -206,7 +202,7 @@ function Thread({ id, chat, me, extra, blocked, onFail, mark, onMark }) {
       )}
       {mark && !blocked && (
         <div className="chat-mark">
-          {mark.seconds !== null ? <b>⏱ سؤالك عند الدقيقة <bdi>{clock(mark.seconds)}</bdi></b> : (
+          {mark.seconds !== null ? <b>⏱ سؤالك عند الدقيقة {Math.floor(mark.seconds / 60)} والثانية {mark.seconds % 60}</b> : (
             <span>
               <b>⏱ اكتب وقت سؤالك:</b>
               <label>دقيقة <input type="number" inputMode="numeric" min="0" max="599" value={mark.min || ''} onChange={(e) => onMark({ ...mark, min: e.target.value.slice(0, 3) })} /></label>
@@ -346,7 +342,7 @@ function StudentChat({ uid, profile }) {
     else setMark(null);
   }), []);
 
-  // closing the chat brings the video back
+  // closing the chat plays the video again
   useEffect(() => {
     if (!open) currentVideo()?.resume();
   }, [open]);
@@ -354,9 +350,9 @@ function StudentChat({ uid, profile }) {
   function show() {
     const video = currentVideo();
     if (video) {
-      video.pause();
-      const at = video.time();
-      setMark({ title: video.title, seconds: at === null ? null : Math.floor(at) });
+      setMark({ title: video.title, seconds: null });
+      // the player answers a moment later with the exact time
+      video.pause((at) => setMark((now) => now && { ...now, seconds: at }));
     }
     setOpen(true);
   }
