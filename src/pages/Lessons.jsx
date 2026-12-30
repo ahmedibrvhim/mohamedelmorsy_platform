@@ -295,8 +295,8 @@ export default function Lessons() {
             <ul className="lesson-grid">
               {videos.map((v) => (
                 <li key={v.id} className={v.hidden ? 'lesson-card lesson-video is-hidden' : 'lesson-card lesson-video'}>
-                  <button type="button" className="lesson-cover" aria-label={`تشغيل ${v.title}`} onClick={() => play(v)}>
-                    {(v.cover || images[v.id]) && <img src={v.cover || images[v.id]} alt="" loading="lazy" />}
+                  <button type="button" className="lesson-cover" aria-label={`تشغيل ${v.title}`} onClick={() => play(v)} onContextMenu={(e) => e.preventDefault()}>
+                    {(v.cover || images[v.id]) && <img src={v.cover || images[v.id]} alt="" loading="lazy" draggable="false" />}
                   </button>
                   <div className="video-body">
                     <strong>{v.title}</strong>
@@ -318,7 +318,7 @@ export default function Lessons() {
           )}
         </>
       )}
-      {playing && <VideoScreen title={playing.title} url={playing.url} onClose={stop} />}
+      {playing && <VideoScreen source={`${lesson.id}/${playing.id}`} title={playing.title} url={playing.url} onClose={stop} />}
     </section>
   );
 }

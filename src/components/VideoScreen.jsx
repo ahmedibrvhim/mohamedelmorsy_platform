@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { clock, setCurrentVideo } from '../videoNow.js';
+import { clock, currentVideo, setCurrentVideo } from '../videoNow.js';
 import FullscreenButton from './FullscreenButton.jsx';
 
 // The open video, filling the whole window. The chat button stays on top of it.
-export default function VideoScreen({ title, url, onClose }) {
+// source = "lessonId/videoId", so a question can point back to this video
+export default function VideoScreen({ source, title, url, onClose }) {
   const frame = useRef(null);
 
   const [pausedAt, setPausedAt] = useState(null); // shown on the video while the chat holds it
@@ -43,8 +44,10 @@ export default function VideoScreen({ title, url, onClose }) {
 
   // what the chat button can do with this video
   useEffect(() => {
+    const before = currentVideo(); // the teacher may open a question's video over another one
     setCurrentVideo({
       title,
+      source,
       // pauses in place; onTime gets the second the video stopped at
       pause: (onTime) => {
         hold.current = { onTime, wasPlaying: null, done: false };
@@ -57,7 +60,7 @@ export default function VideoScreen({ title, url, onClose }) {
         setPausedAt(null);
       },
     });
-    return () => setCurrentVideo(null);
+    return () => setCurrentVideo(before);
   }, [url, title]);
 
   return createPortal(

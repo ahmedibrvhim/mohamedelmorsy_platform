@@ -1035,21 +1035,16 @@ html, body { height: 100%; overflow: hidden; }
 .chat-inbox span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
 .chat-inbox .is-new span { color: var(--text); font-weight: 700; }
 .chat-inbox em { padding: 0 10px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 0.75rem; font-style: normal; }
-/* phones: a sheet at the bottom, so the page or the video stays visible above it */
-@media (max-width: 600px) {
-  .chat-panel { inset: calc(var(--chat-top, 0px) + var(--chat-height, 100dvh) * 0.38) 0 auto; width: 100%; max-width: 100%; height: calc(var(--chat-height, 100dvh) * 0.62); max-height: none; z-index: 16; border-width: 1px 0 0; border-radius: 20px 20px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.45); }
-  /* the video moves up into the space above the chat */
-  body:has(.chat-panel[open]) .video-screen { padding-bottom: 62dvh; }
-  /* keyboard open: little room is left, so the chat takes all of it */
-  .chat-panel.is-short { inset: var(--chat-top, 0px) 0 auto; height: var(--chat-height, 100dvh); border: 0; border-radius: 0; }
-  .chat-panel.is-short header { padding-top: max(10px, env(safe-area-inset-top)); }
+/* phones: the chat fills the screen */
+@media (max-width: 600px), (max-height: 520px) and (pointer: coarse) {
+  .chat-panel { inset: var(--chat-top, 0px) 0 auto; width: 100%; max-width: 100%; height: var(--chat-height, 100dvh); max-height: none; z-index: 16; border: 0; border-radius: 0; }
+  .chat-panel header { padding-top: max(10px, env(safe-area-inset-top)); }
 }
-/* over a video the student can drag the top bar; --sheet is the share of the screen the chat takes */
+/* over a video it is a sheet at the bottom, so the video stays visible above it */
 @media (max-width: 600px) {
-  body:has(.video-screen) .chat-panel:not(.is-short) { inset: calc(var(--chat-top, 0px) + var(--chat-height, 100dvh) * (1 - var(--sheet, 0.62))) 0 auto; height: calc(var(--chat-height, 100dvh) * var(--sheet, 0.62)); }
-  body:has(.video-screen):has(.chat-panel[open]) .video-screen { padding-bottom: calc(100dvh * var(--sheet, 0.62)); }
-  body:has(.video-screen) .chat-panel:not(.is-short) header { position: relative; padding-top: 18px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
-  body:has(.video-screen) .chat-panel:not(.is-short) header::before { content: ""; position: absolute; top: 7px; left: 50%; translate: -50%; width: 44px; height: 5px; border-radius: 9px; background: var(--muted); }
+  body:has(.video-screen) .chat-panel:not(.is-short) { inset: calc(var(--chat-top, 0px) + var(--chat-height, 100dvh) * 0.38) 0 auto; height: calc(var(--chat-height, 100dvh) * 0.62); border-width: 1px 0 0; border-radius: 20px 20px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.45); }
+  body:has(.video-screen) .chat-panel:not(.is-short) header { padding-top: 10px; }
+  body:has(.chat-panel[open]) .video-screen { padding-bottom: 62dvh; }
 }
 /* over a video the chat button can be dragged; it never leaves the screen */
 @media (max-width: 600px), (max-height: 520px) and (pointer: coarse) {
@@ -1058,7 +1053,7 @@ html, body { height: 100%; overflow: hidden; }
 }
 /* phones held sideways: the chat on the left, the video beside it */
 @media (min-width: 601px) and (max-height: 520px) and (pointer: coarse) {
-  .chat-panel { inset: var(--chat-top, 0px) auto auto 0; width: 44%; height: var(--chat-height, 100dvh); max-height: none; z-index: 16; border-width: 0 1px 0 0; border-radius: 0; }
+  body:has(.video-screen) .chat-panel { inset: var(--chat-top, 0px) auto auto 0; width: 44%; height: var(--chat-height, 100dvh); max-height: none; z-index: 16; border-width: 0 1px 0 0; border-radius: 0; }
   body:has(.chat-panel[open]) .video-screen { padding-left: 44%; }
 }
 
@@ -1228,3 +1223,10 @@ body:has(.video-screen) .chat-panel { z-index: 26; }
 .chat-mark span { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .chat-mark input { width: 64px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 16px; }
 .chat-mark small { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
+
+/* lesson covers: no "save image" by right click or by holding a finger on it */
+.lesson-cover { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.lesson-cover img { pointer-events: none; -webkit-user-drag: none; }
+/* the time in a student's question: the teacher presses it to open the video there */
+.chat-time { display: block; max-width: 100%; margin: 0 0 4px; padding: 0; border: 0; background: none; color: inherit; font: 700 0.95rem/1.6 'Cairo', system-ui, sans-serif; text-align: start; text-decoration: underline; overflow-wrap: anywhere; cursor: pointer; }
+.chat-time:disabled { opacity: 0.6; cursor: wait; }

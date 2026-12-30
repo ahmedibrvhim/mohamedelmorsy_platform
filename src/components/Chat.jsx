@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { auth } from '../firebase.js';
 import { useAuth } from '../auth.jsx';
 import Icon from './Icon.jsx';
+import VideoScreen from './VideoScreen.jsx';
+import { askServer } from '../bunstream.js';
 import { clock, currentVideo, onVideoChange } from '../videoNow.js';
 import { CHECK_MS, DAILY, LINGER_MS, MAX_IMAGE, MAX_TEXT, isBlocked, loadPicture, remember, sentToday, setBlocked, unreadCount } from '../chat.js';
 
@@ -12,8 +14,30 @@ const touch = () => window.matchMedia('(pointer: coarse)').matches;
 const day = (at) => new Date(at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
 const time = (at) => new Date(at).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' });
 
-// The student already sees the video's name above the video; the teacher still needs it.
-const withoutTitle = (text) => text.replace(/^(⏱ [\d:]+) — .*/, '$1').replace(/^⏱ (?![\d:]+\n).*\n/, '');
+// A question about a video starts with "⏱ 3:25 — name [lessonId/videoId]". It is part of the
+// text, so the database rules do not change. Older messages have no [..] part.
+const QUESTION = /^⏱ (?:([\d:]+) — )?(.*?)(?: \[(\w+)\/(\w+)\])?\n/;
+
+function Question({ text, me, onWatch }) {
+  const [busy, setBusy] = useState(false);
+  const found = text.match(QUESTION);
+  if (!found) return <p dir="auto">{text}</p>;
+  const [head, at, name, lessonId, videoId] = found;
+  const rest = text.slice(head.length);
+  const seconds = at ? at.split(':').reduce((sum, part) => sum * 60 + Number(part), 0) : 0;
+  const label = at ? `${at} — ${name}` : name;
+  // the student sees only the time: the video's name is already above the video
+  if (me === 'student') return <p dir="auto">{at ? `⏱ ${at}\n` : ''}{rest}</p>;
+  if (!lessonId) return <p dir="auto">{text}</p>;
+  return (
+    <>
+      <button type="button" className="chat-time" disabled={busy} onClick={async () => { setBusy(true); await onWatch({ lessonId, videoId, name, seconds }); setBusy(false); }}>
+        ▶ <bdi>{label}</bdi>
+      </button>
+      <p dir="auto">{rest}</p>
+    </>
+  );
+}
 
 function useVisible() {
   const [visible, setVisible] = useState(!document.hidden);
@@ -105,7 +129,7 @@ function Picture({ uid, id, onOpen }) {
 }
 
 // Messages and the writing box, the same for both sides.
-function Thread({ id, chat, me, extra, blocked, onFail, mark, onMark }) {
+function Thread({ id, chat, me, extra, blocked, onFail, mark, onMark, onWatch }) {
   const draftKey = `chat-draft:${id}`;
   const [text, setText] = useState(() => { try { return sessionStorage.getItem(draftKey) || ''; } catch { return ''; } });
   const [error, setError] = useState('');
@@ -118,7 +142,7 @@ function Thread({ id, chat, me, extra, blocked, onFail, mark, onMark }) {
   const left = me === 'student' ? Math.max(0, DAILY - sentToday(chat)) : Infinity;
   // the moment of the video the question is about; typed by hand if the player did not tell it
   const seconds = mark ? mark.seconds ?? (mark.min || mark.sec ? Number(mark.min || 0) * 60 + Number(mark.sec || 0) : null) : null;
-  const head = mark ? `⏱ ${seconds === null ? '' : `${clock(seconds)} — `}${mark.title}\n` : '';
+  const head = mark ? `⏱ ${seconds === null ? '' : `${clock(seconds)} — `}${mark.title}${mark.source ? ` [${mark.source}]` : ''}\n` : '';
   const toBottom = () => { list.current.scrollTop = list.current.scrollHeight; };
   const seen = chat && !(me === 'student' ? chat.teacherUnread : chat.studentUnread);
 
@@ -179,7 +203,7 @@ function Thread({ id, chat, me, extra, blocked, onFail, mark, onMark }) {
             <div className="chat-bubble">
               {m.from === 'teacher' && <b className="chat-teacher">★ {TEACHER}</b>}
               {m.img && <Picture uid={id} id={m.img} onOpen={setZoomed} />}
-              {m.text && <p dir="auto">{me === 'student' ? withoutTitle(m.text) : m.text}</p>}
+              {m.text && <Question text={m.text} me={me} onWatch={(video) => onWatch(video).catch((e) => setError(e.shown || 'تعذّر فتح الفيديو. حاول مرة أخرى.'))} />}
             </div>
             <small>{time(m.at)}</small>
           </li>
@@ -280,25 +304,9 @@ function Panel({ title, onClose, onBack, onDelete, onBlock, blocked, children })
     };
   }, []);
 
-  // phones, over a video: dragging the top bar makes the chat taller or shorter, and the video follows
-  const drag = useRef(null);
-  function grab(e) {
-    if (e.target.closest('button') || box.current.classList.contains('is-short')) return;
-    if (!document.querySelector('.video-screen') || !window.matchMedia('(max-width: 600px)').matches) return;
-    drag.current = { y: e.clientY, height: box.current.offsetHeight };
-    e.currentTarget.setPointerCapture(e.pointerId);
-  }
-  function move(e) {
-    if (!drag.current) return;
-    const full = window.visualViewport?.height || window.innerHeight;
-    const share = (drag.current.height + drag.current.y - e.clientY) / full;
-    document.body.style.setProperty('--sheet', Math.min(0.85, Math.max(0.35, share)).toFixed(3));
-  }
-  const drop = () => { drag.current = null; };
-
   return (
     <dialog open ref={box} tabIndex={-1} className="chat-panel" aria-label={title} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-      <header onPointerDown={grab} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop}>
+      <header>
         {onBack && <button type="button" className="icon-btn" onClick={onBack} aria-label="رجوع"><Icon name="back" /></button>}
         <h2 dir="auto">{title}</h2>
         <button type="button" className="icon-btn" onClick={onClose} aria-label="إغلاق"><Icon name="close" /></button>
@@ -393,7 +401,7 @@ function StudentChat({ uid, profile }) {
   function show() {
     const video = currentVideo();
     if (video) {
-      setMark({ title: video.title, seconds: null });
+      setMark({ title: video.title, source: video.source, seconds: null });
       // the player answers a moment later with the exact time
       video.pause((at) => setMark((now) => now && { ...now, seconds: at }));
     }
@@ -416,6 +424,11 @@ function TeacherChat({ uid }) {
   const { data: inbox, failed, retry } = useLive(live, (api, next, fail) => api.watchInbox(next, fail));
   const [count, setCount] = useBadge(uid, true, live, visible);
   const chat = inbox?.find((c) => c.id === picked);
+  const [watching, setWatching] = useState(null); // the video opened from a student's question
+  async function watch({ lessonId, videoId, name, seconds }) {
+    const { url } = await askServer({ action: 'play', lessonId, videoId });
+    setWatching({ source: `${lessonId}/${videoId}`, title: name, url: `${url}#t=${seconds}` });
+  }
   // the action waiting for "yes" ('delete' or 'block'); asked inside the window, because some phones block the browser's pop-up box
   const [asked, setAsked] = useState('');
   const [busy, setBusy] = useState(false);
@@ -470,8 +483,10 @@ function TeacherChat({ uid }) {
     if (!open) currentVideo()?.resume();
   }, [open]);
 
-  if (!open) return <Launcher count={count} onClick={() => { currentVideo()?.pause(); setOpen(true); }} />;
+  const screen = watching && <VideoScreen {...watching} onClose={() => setWatching(null)} />;
+  if (!open) return <>{screen}<Launcher count={count} onClick={() => { currentVideo()?.pause(); setOpen(true); }} /></>;
   return (
+    <>{screen}
     <Panel title={chat ? chat.name : 'رسائل الطلاب'} onClose={close} onBack={chat && back} blocked={blocked}
       onDelete={chat && (() => ask('delete'))} onBlock={chat && blocked !== undefined ? () => ask('block') : undefined}>
       {chat && asked && (
@@ -484,7 +499,7 @@ function TeacherChat({ uid }) {
       )}
       {chat && blocked && <p className="chat-blocked">هذا الطالب محظور من إرسال الرسائل.</p>}
       {failed ? <Failed retry={retry} /> : chat ? (
-        <Thread key={chat.id} id={chat.id} chat={chat} me="teacher" extra={(api) => api.teacherFields()} />
+        <Thread key={chat.id} id={chat.id} chat={chat} me="teacher" extra={(api) => api.teacherFields()} onWatch={watch} />
       ) : (
         <ul className="chat-inbox">
           {!inbox && <li className="chat-empty">جارٍ التحميل…</li>}
@@ -494,7 +509,7 @@ function TeacherChat({ uid }) {
               <button type="button" className={c.teacherUnread ? 'is-new' : ''} onClick={() => setPicked(c.id)}>
                 <b dir="auto">{c.name}</b>
                 <small>{c.level}</small>
-                <span dir="auto">{c.messages.at(-1)?.text || '📷 صورة'}</span>
+                <span dir="auto">{c.messages.at(-1)?.text.replace(/ \[\w+\/\w+\]/, '') || '📷 صورة'}</span>
                 {c.teacherUnread && <em>جديد</em>}
               </button>
             </li>
@@ -502,6 +517,7 @@ function TeacherChat({ uid }) {
         </ul>
       )}
     </Panel>
+    </>
   );
 }
 
