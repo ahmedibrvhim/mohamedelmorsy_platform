@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { addDoc, collection, deleteDoc, doc, getCount, getDoc, getDocs, query, setDoc, serverTimestamp, updateDoc, where } from 'firebase/firestore/lite';
+import { addDoc, collection, deleteDoc, doc, getCount, getDocs, query, serverTimestamp, updateDoc, where } from 'firebase/firestore/lite';
 import { db } from '../firebase.js';
 import { askServer, loadScript, uploadVideo } from '../bunstream.js';
 import { useAuth } from '../auth.jsx';
@@ -34,14 +34,6 @@ function DeleteButton({ onDelete, disabled, label = '🗑️ حذف' }) {
   );
 }
 
-const PART = 700000; // characters per document (Firestore allows 1 MB)
-const readBase64 = (file) => new Promise((done, failed) => {
-  const reader = new FileReader();
-  reader.onload = () => done(reader.result.split(',')[1]);
-  reader.onerror = () => failed(reader.error);
-  reader.readAsDataURL(file);
-});
-
 export default function Lessons() {
   const { loading, signedIn, isAdmin, profile, subscription } = useAuth();
   const { key } = useLocation(); // changes when the sidebar link is pressed again
@@ -54,8 +46,6 @@ export default function Lessons() {
   const [playing, setPlaying] = useState(null); // { id, url }
   const [images, setImages] = useState({}); // video id -> cover link
   const [counts, setCounts] = useState({}); // folder id -> { videos, files }
-  const [files, setFiles] = useState(null); // the PDFs of the open folder
-  const [ready, setReady] = useState(null); // { id, url } of a loaded PDF
   const [draft, setDraft] = useState(null); // the form: { type, id, title, details, cover, file }
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState('');
@@ -77,21 +67,17 @@ export default function Lessons() {
     if (all.length) askServer({ action: 'covers', lessonId: folder, ids: all.map((v) => v.id) })
       .then((r) => setImages(r.covers)).catch(console.error);
   }
-  const filesOf = (id) => collection(db, 'lessons', id, 'files');
-  const shownOnly = (ref) => (isAdmin ? ref : query(ref, where('hidden', '==', false)));
-  const countOf = (ref) => getCount(shownOnly(ref)).then((r) => r.data().count).catch(() => null);
-  const loadFiles = (folder) => list(shownOnly(filesOf(folder))).then(setFiles);
+  const countOf = (ref) => getCount(isAdmin ? ref : query(ref, where('hidden', '==', false))).then((r) => r.data().count).catch(() => null);
   async function loadLessons() {
     const all = await list(query(collection(db, 'lessons'), where('level', '==', level)));
     setLessons(all);
-    Promise.all(all.map(async (l) => [l.id, { videos: await countOf(videosOf(l.id)), files: await countOf(filesOf(l.id)) }]))
+    Promise.all(all.map(async (l) => [l.id, await countOf(videosOf(l.id))]))
       .then((entries) => setCounts(Object.fromEntries(entries)));
   }
   const open = (next) => {
-    setLesson(next); setDraft(null); setVideos(null); setFiles(null); setReady(null); setPlaying(null); setError('');
+    setLesson(next); setDraft(null); setVideos(null); setPlaying(null); setError('');
     if (next) {
       loadVideos(next.id).catch(fail);
-      loadFiles(next.id).catch(fail);
     } else if (lesson) loadLessons().catch(fail); // refresh the counts
   };
 
@@ -148,53 +134,6 @@ export default function Lessons() {
   // removes it from the site only: BunStream's API cannot delete a lesson
   const removeVideo = (video) => deleteDoc(doc(db, 'lessons', lesson.id, 'videos', video.id));
 
-  async function addPdf(e) {
-    const file = e.target.files[0];
-    e.target.value = '';
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) return setError('أقصى حجم للملف 5 ميجا.');
-    const warn = (ev) => ev.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    setError(''); setProgress(0);
-    try {
-      const data = await readBase64(file);
-      const ref = doc(filesOf(lesson.id));
-      const parts = Math.ceil(data.length / PART);
-      for (let i = 0; i < parts; i += 1) {
-        await setDoc(doc(ref, 'parts', String(i)), { data: data.slice(i * PART, (i + 1) * PART) });
-        setProgress(Math.round(((i + 1) / parts) * 100));
-      }
-      await setDoc(ref, { title: file.name.replace(/\.pdf$/i, ''), parts, hidden: false, createdAt: serverTimestamp() });
-      await loadFiles(lesson.id);
-    } catch (err) { fail(err); }
-    window.removeEventListener('beforeunload', warn);
-    setProgress(null);
-  }
-
-  async function loadPdf(file) {
-    setError('');
-    try {
-      const chunks = await Promise.all(Array.from({ length: file.parts }, (_, i) =>
-        getDoc(doc(db, 'lessons', lesson.id, 'files', file.id, 'parts', String(i)))));
-      const bytes = Uint8Array.from(atob(chunks.map((c) => c.data().data).join('')), (c) => c.charCodeAt(0));
-      setReady({ id: file.id, url: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })) });
-    } catch (err) { fail(err); }
-  }
-
-  async function removeFile(file) {
-    const ref = doc(db, 'lessons', lesson.id, 'files', file.id);
-    for (let i = 0; i < file.parts; i += 1) await deleteDoc(doc(ref, 'parts', String(i)));
-    await deleteDoc(ref);
-  }
-
-  async function onDeletePdf(file) {
-    setError('');
-    try {
-      await removeFile(file);
-      setFiles((all) => all.filter((f) => f.id !== file.id));
-    } catch (err) { fail(err); }
-  }
-
   async function onDeleteVideo(video) {
     setError('');
     try {
@@ -214,7 +153,6 @@ export default function Lessons() {
   async function onDeleteLesson() {
     try {
       for (const video of await list(videosOf(lesson.id))) await removeVideo(video);
-      for (const file of await list(filesOf(lesson.id))) await removeFile(file);
       await deleteDoc(doc(db, 'lessons', lesson.id));
       open(null);
       await loadLessons();
@@ -285,7 +223,7 @@ export default function Lessons() {
                   <button type="button" className="lesson-open" disabled={busy} onClick={() => open(l)}>
                     <span className="lesson-icon" aria-hidden="true">📁</span>
                     <strong>{l.name}</strong>
-                    <span>{counts[l.id]?.videos ?? '…'} فيديو · {counts[l.id]?.files ?? '…'} PDF</span>
+                    <span>{counts[l.id] ?? '…'} فيديو</span>
                     <small>اضغط للفتح</small>
                   </button>
                   {isAdmin && <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => edit('folder', l)}>✏️ تعديل</button>}
@@ -327,25 +265,6 @@ export default function Lessons() {
                       <DeleteButton disabled={busy} onDelete={() => onDeleteVideo(v)} />
                     </div>
                   )}
-                </li>
-              ))}
-            </ul>
-          )}
-          <h2>📄 ملفات PDF</h2>
-          {isAdmin && (
-            <label className="field">{busy ? `جارٍ الرفع ${progress}%` : '➕ رفع ملف PDF (حتى 5 ميجا)'}
-              <input type="file" accept="application/pdf" disabled={busy} onChange={addPdf} />
-            </label>
-          )}
-          {!files ? (!error && <p>جارٍ التحميل…</p>) : files.length === 0 ? <p>📭 لا توجد ملفات بعد.</p> : (
-            <ul className="lesson-grid">
-              {files.map((f) => (
-                <li key={f.id} className="lesson-card">
-                  <strong>📄 {f.title}</strong>
-                  {ready?.id === f.id
-                    ? <a className="login-btn" href={ready.url} download={`${f.title}.pdf`}>⬇️ تحميل الملف</a>
-                    : <button type="button" className="login-btn" onClick={() => loadPdf(f)}>📖 فتح الملف</button>}
-                  {isAdmin && <DeleteButton disabled={busy} onDelete={() => onDeletePdf(f)} />}
                 </li>
               ))}
             </ul>
