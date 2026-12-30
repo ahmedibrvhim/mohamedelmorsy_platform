@@ -1035,13 +1035,34 @@ html, body { height: 100%; overflow: hidden; }
 .chat-inbox span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
 .chat-inbox .is-new span { color: var(--text); font-weight: 700; }
 .chat-inbox em { padding: 0 10px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 0.75rem; font-style: normal; }
+/* phones: a sheet at the bottom, so the page or the video stays visible above it */
+@media (max-width: 600px) {
+  .chat-panel { inset: calc(var(--chat-top, 0px) + var(--chat-height, 100dvh) * 0.38) 0 auto; width: 100%; max-width: 100%; height: calc(var(--chat-height, 100dvh) * 0.62); max-height: none; z-index: 16; border-width: 1px 0 0; border-radius: 20px 20px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.45); }
+  /* the video moves up into the space above the chat */
+  body:has(.chat-panel[open]) .video-screen { padding-bottom: 62dvh; }
+  /* keyboard open: little room is left, so the chat takes all of it */
+  .chat-panel.is-short { inset: var(--chat-top, 0px) 0 auto; height: var(--chat-height, 100dvh); border: 0; border-radius: 0; }
+  .chat-panel.is-short header { padding-top: max(10px, env(safe-area-inset-top)); }
+}
+/* over a video the student can drag the top bar; --sheet is the share of the screen the chat takes */
+@media (max-width: 600px) {
+  body:has(.video-screen) .chat-panel:not(.is-short) { inset: calc(var(--chat-top, 0px) + var(--chat-height, 100dvh) * (1 - var(--sheet, 0.62))) 0 auto; height: calc(var(--chat-height, 100dvh) * var(--sheet, 0.62)); }
+  body:has(.video-screen):has(.chat-panel[open]) .video-screen { padding-bottom: calc(100dvh * var(--sheet, 0.62)); }
+  body:has(.video-screen) .chat-panel:not(.is-short) header { position: relative; padding-top: 18px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  body:has(.video-screen) .chat-panel:not(.is-short) header::before { content: ""; position: absolute; top: 7px; left: 50%; translate: -50%; width: 44px; height: 5px; border-radius: 9px; background: var(--muted); }
+}
+/* over a video the chat button can be dragged; it never leaves the screen */
 @media (max-width: 600px), (max-height: 520px) and (pointer: coarse) {
-  .chat-panel { inset: var(--chat-top, 0px) 0 auto; width: 100%; max-width: 100%; height: var(--chat-height, 100dvh); max-height: none; border: 0; border-radius: 0; }
-  .chat-panel header { padding-top: max(10px, env(safe-area-inset-top)); }
-  .chat-panel { z-index: 16; }
+  body:has(.video-screen) .chat-launch { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  body.fab-moved:has(.video-screen) .chat-launch { left: min(var(--fab-x), calc(100vw - 68px)); top: min(var(--fab-y), calc(100dvh - 68px)); bottom: auto; }
+}
+/* phones held sideways: the chat on the left, the video beside it */
+@media (min-width: 601px) and (max-height: 520px) and (pointer: coarse) {
+  .chat-panel { inset: var(--chat-top, 0px) auto auto 0; width: 44%; height: var(--chat-height, 100dvh); max-height: none; z-index: 16; border-width: 0 1px 0 0; border-radius: 0; }
+  body:has(.chat-panel[open]) .video-screen { padding-left: 44%; }
 }
 
-/* phones: the chat fills the screen, so the page behind must not scroll with the keyboard open */
+/* phones: with the chat open, the page behind must not scroll with the keyboard open */
 @media (max-width: 600px), (max-height: 520px) and (pointer: coarse) {
   #root:has(.chat-panel[open]) { overflow: hidden; }
   .chat-panel:focus-within .chat-write { padding-bottom: 10px; }

@@ -67,9 +67,10 @@ export default function VideoScreen({ title, url, onClose }) {
         <h1 dir="auto">{title}</h1>
         <FullscreenButton className="icon-btn" />
       </header>
-      {/* no "fullscreen" permission: the player's own full screen would hide the chat button */}
       <div className="video-stage">
-        {url && <iframe key={url} ref={frame} src={url} title={title} onLoad={() => setLoaded(url)} referrerPolicy="origin" allow="autoplay; picture-in-picture; accelerometer; gyroscope" />}
+        {/* no "fullscreen" permission: the player's own full screen would hide the chat button.
+            The sandbox allows no new windows and no leaving the site, so the player cannot open BunStream. */}
+        {url && <iframe key={url} ref={frame} src={url} title={title} onLoad={() => setLoaded(url)} sandbox="allow-scripts allow-same-origin allow-presentation" referrerPolicy="origin" allow="autoplay; picture-in-picture; accelerometer; gyroscope" />}
         {(!url || loaded !== url) && (
           <div className="video-loading" role="status">
             <span className="video-spinner" aria-hidden="true" />

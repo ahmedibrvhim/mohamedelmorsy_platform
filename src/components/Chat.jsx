@@ -269,6 +269,7 @@ function Panel({ title, onClose, onBack, onDelete, onBlock, blocked, children })
       if (messages && document.activeElement?.matches('textarea')) requestAnimationFrame(() => { messages.scrollTop = messages.scrollHeight; });
       box.current.style.setProperty('--chat-top', `${view.offsetTop}px`);
       box.current.style.setProperty('--chat-height', `${view.height}px`);
+      box.current.classList.toggle('is-short', view.height < 520);
     };
     fit();
     view.addEventListener('resize', fit);
@@ -279,9 +280,25 @@ function Panel({ title, onClose, onBack, onDelete, onBlock, blocked, children })
     };
   }, []);
 
+  // phones, over a video: dragging the top bar makes the chat taller or shorter, and the video follows
+  const drag = useRef(null);
+  function grab(e) {
+    if (e.target.closest('button') || box.current.classList.contains('is-short')) return;
+    if (!document.querySelector('.video-screen') || !window.matchMedia('(max-width: 600px)').matches) return;
+    drag.current = { y: e.clientY, height: box.current.offsetHeight };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function move(e) {
+    if (!drag.current) return;
+    const full = window.visualViewport?.height || window.innerHeight;
+    const share = (drag.current.height + drag.current.y - e.clientY) / full;
+    document.body.style.setProperty('--sheet', Math.min(0.85, Math.max(0.35, share)).toFixed(3));
+  }
+  const drop = () => { drag.current = null; };
+
   return (
     <dialog open ref={box} tabIndex={-1} className="chat-panel" aria-label={title} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-      <header>
+      <header onPointerDown={grab} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop}>
         {onBack && <button type="button" className="icon-btn" onClick={onBack} aria-label="رجوع"><Icon name="back" /></button>}
         <h2 dir="auto">{title}</h2>
         <button type="button" className="icon-btn" onClick={onClose} aria-label="إغلاق"><Icon name="close" /></button>
@@ -298,8 +315,32 @@ function Panel({ title, onClose, onBack, onDelete, onBlock, blocked, children })
 }
 
 function Launcher({ count, onClick }) {
+  // phones, over a video: the button can be dragged out of the way. A still tap opens the chat.
+  const drag = useRef(null);
+  const moved = useRef(false);
+  function grab(e) {
+    moved.current = false;
+    if (!document.querySelector('.video-screen') || !window.matchMedia('(max-width: 600px), (max-height: 520px) and (pointer: coarse)').matches) return;
+    const at = e.currentTarget.getBoundingClientRect();
+    drag.current = { x: e.clientX, y: e.clientY, left: at.left, top: at.top };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function move(e) {
+    if (!drag.current) return;
+    const dx = e.clientX - drag.current.x;
+    const dy = e.clientY - drag.current.y;
+    if (!moved.current && Math.hypot(dx, dy) < 8) return; // a finger is never perfectly still
+    moved.current = true;
+    const inside = (value, size) => `${Math.min(size - 68, Math.max(8, value))}px`;
+    // kept on <body>, so the button stays where it was put after the chat closes
+    document.body.style.setProperty('--fab-x', inside(drag.current.left + dx, window.innerWidth));
+    document.body.style.setProperty('--fab-y', inside(drag.current.top + dy, window.innerHeight));
+    document.body.classList.add('fab-moved');
+  }
+  const drop = () => { drag.current = null; };
+
   return (
-    <button type="button" className="chat-launch" onClick={onClick} aria-label={count ? `المحادثة، ${count} جديد` : 'المحادثة'}>
+    <button type="button" className="chat-launch" onClick={(e) => { if (!moved.current || !e.detail) onClick(); }} onPointerDown={grab} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} aria-label={count ? `المحادثة، ${count} جديد` : 'المحادثة'}>
       <Icon name="chat" />
       {count > 0 && <span className="notif-badge">{count.toLocaleString('ar-EG')}</span>}
     </button>
