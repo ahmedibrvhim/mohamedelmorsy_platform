@@ -7,6 +7,10 @@ const PLAY_TRIES = 6; // how many times a video that opened paused is told to pl
 const SHOW_AFTER = 8000; // the loading screen never covers the player longer than this
 const STUCK_AFTER = 12000; // no word from the player by now: offer to load it again
 
+// iPhone and iPad (in every browser) start a video with sound only from a tap on it,
+// so a play command from the site is not sent there
+const needsTap = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
 // The open video, filling the whole window. The chat button stays on top of it.
 // source = "lessonId/videoId", so a question can point back to this video
 export default function VideoScreen({ source, title, url, onClose }) {
@@ -42,7 +46,7 @@ export default function VideoScreen({ source, title, url, onClose }) {
       const held = hold.current;
       if (!held) {
         if (!data.paused) started = true;
-        else if (!started && tries < PLAY_TRIES) {
+        else if (!needsTap && !started && tries < PLAY_TRIES) {
           tries += 1;
           tell('play');
         }
