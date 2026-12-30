@@ -43,7 +43,13 @@ export default async function handler(req, res) {
         headers: { Authorization: `Bearer ${process.env.BUNSTREAM_UPLOAD_KEY}`, 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ title: String(filename).replace(/\.[^.]+$/, ''), filename, total_size: size }),
       });
-      return reply(started.status, await started.json());
+      const answer = await started.json().catch(() => ({}));
+      if (!started.ok) {
+        const reason = answer.message || answer.reason || answer.error || JSON.stringify(answer);
+        console.error('upload', started.status, reason);
+        return reply(started.status, { message: `رفض BunStream الرفع (${started.status}): ${reason}` });
+      }
+      return reply(started.status, answer);
     }
 
     if (action === 'covers') {
