@@ -116,6 +116,10 @@ function Thread({ id, chat, me, extra, blocked, onFail, mark, onMark }) {
   // the moment of the video the question is about; typed by hand if the player did not tell it
   const seconds = mark ? mark.seconds ?? (mark.min || mark.sec ? Number(mark.min || 0) * 60 + Number(mark.sec || 0) : null) : null;
   const head = mark ? `⏱ ${seconds === null ? '' : `${clock(seconds)} — `}${mark.title}\n` : '';
+  // the video reopens at this moment
+  useEffect(() => {
+    if (seconds !== null) currentVideo()?.setStart(seconds);
+  }, [seconds]);
   const toBottom = () => { list.current.scrollTop = list.current.scrollHeight; };
   const seen = chat && !(me === 'student' ? chat.teacherUnread : chat.studentUnread);
 
@@ -342,6 +346,11 @@ function StudentChat({ uid, profile }) {
     else setMark(null);
   }), []);
 
+  // closing the chat brings the video back
+  useEffect(() => {
+    if (!open) currentVideo()?.resume();
+  }, [open]);
+
   function show() {
     const video = currentVideo();
     if (video) {
@@ -418,6 +427,9 @@ function TeacherChat({ uid }) {
   }, [open, visible, chat]);
 
   useEffect(() => onVideoChange((video) => { if (video) close(); }), []);
+  useEffect(() => {
+    if (!open) currentVideo()?.resume();
+  }, [open]);
 
   if (!open) return <Launcher count={count} onClick={() => { currentVideo()?.pause(); setOpen(true); }} />;
   return (
