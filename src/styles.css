@@ -1174,3 +1174,20 @@ html, body { height: 100%; overflow: hidden; }
   .lesson-video .lesson-actions .login-btn { min-height: 48px; font-size: 0.98rem; }
 }
 @media (prefers-reduced-motion: reduce) { .lesson-card.lesson-video, .lesson-video .lesson-cover img, .lesson-video .lesson-cover::after { transition: none; } }
+
+/* ── Open video: fills the window, with the chat button on top ── */
+.video-screen { position: fixed; inset: 0; z-index: 25; display: flex; flex-direction: column; background: #000; color: #fff; direction: rtl; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.video-screen header { display: flex; align-items: center; gap: 10px; padding: 6px 10px; }
+.video-screen header strong { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.video-screen header .lesson-back { padding: 4px 14px; }
+.video-screen header .icon-btn { color: #fff; }
+.video-screen iframe { flex: 1; width: 100%; min-height: 0; border: 0; touch-action: manipulation; }
+.video-screen > p { margin: auto; }
+body:has(.video-screen) { overflow: hidden; }
+/* above the video, and clear of the player's bottom controls */
+body:has(.video-screen) .chat-launch { z-index: 26; bottom: calc(72px + env(safe-area-inset-bottom)); }
+body:has(.video-screen) .chat-panel { z-index: 26; }
+.chat-mark { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 0.85rem; }
+.chat-mark span { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chat-mark input { width: 64px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 16px; }
+.chat-mark small { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }

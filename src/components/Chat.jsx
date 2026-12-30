@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { auth } from '../firebase.js';
 import { useAuth } from '../auth.jsx';
 import Icon from './Icon.jsx';
+import { clock, currentVideo, onVideoChange } from '../videoNow.js';
 import { CHECK_MS, DAILY, LINGER_MS, MAX_IMAGE, MAX_TEXT, isBlocked, loadPicture, remember, sentToday, setBlocked, unreadCount } from '../chat.js';
 
 const loadLive = () => import('../chat.live.js');
@@ -101,7 +102,7 @@ function Picture({ uid, id, onOpen }) {
 }
 
 // Messages and the writing box, the same for both sides.
-function Thread({ id, chat, me, extra, blocked, onFail }) {
+function Thread({ id, chat, me, extra, blocked, onFail, mark, onMark }) {
   const draftKey = `chat-draft:${id}`;
   const [text, setText] = useState(() => { try { return sessionStorage.getItem(draftKey) || ''; } catch { return ''; } });
   const [error, setError] = useState('');
@@ -112,6 +113,9 @@ function Thread({ id, chat, me, extra, blocked, onFail }) {
   const messages = chat?.messages || [];
   const tail = messages[messages.length - 1];
   const left = me === 'student' ? Math.max(0, DAILY - sentToday(chat)) : Infinity;
+  // the moment of the video the question is about; typed by hand if the player did not tell it
+  const seconds = mark ? mark.seconds ?? (mark.min || mark.sec ? Number(mark.min || 0) * 60 + Number(mark.sec || 0) : null) : null;
+  const head = mark ? `⏱ ${seconds === null ? '' : `${clock(seconds)} — `}${mark.title}\n` : '';
   const toBottom = () => { list.current.scrollTop = list.current.scrollHeight; };
   const seen = chat && !(me === 'student' ? chat.teacherUnread : chat.studentUnread);
 
@@ -138,6 +142,7 @@ function Thread({ id, chat, me, extra, blocked, onFail }) {
 
   async function submit(value = text) {
     const body = value.trim();
+    const question = body || picture ? head + body : '';
     // the rules refuse a student's messages sent less than a second apart
     if ((!body && !picture) || chat === undefined || !left || Date.now() - last.current < 1500) return;
     const sending = picture;
@@ -145,14 +150,16 @@ function Thread({ id, chat, me, extra, blocked, onFail }) {
     setText('');
     setPicture('');
     setError('');
+    onMark?.(null);
     try {
       const api = await loadLive();
       // not awaited before showing: the message appears at once, marked "sending"
-      await api.send(id, messages, { from: me, text: body, at: Date.now() }, extra(api), sending);
+      await api.send(id, messages, { from: me, text: question.slice(0, MAX_TEXT), at: Date.now() }, extra(api), sending);
     } catch (e) {
       console.error(e);
       setText((now) => now || body);
       setPicture((now) => now || sending);
+      onMark?.(mark);
       setError('لم تُرسل الرسالة. تأكد من الإنترنت وحاول مرة أخرى.');
       onFail?.(); // the teacher may have blocked this student just now
     }
@@ -193,6 +200,19 @@ function Thread({ id, chat, me, extra, blocked, onFail }) {
           <img src={zoomed} alt="" />
         </button>
       )}
+      {mark && !blocked && (
+        <div className="chat-mark">
+          {mark.seconds !== null ? <b>⏱ سؤالك عند الدقيقة <bdi>{clock(mark.seconds)}</bdi></b> : (
+            <span>
+              <b>⏱ اكتب وقت سؤالك:</b>
+              <label>دقيقة <input type="number" inputMode="numeric" min="0" max="599" value={mark.min || ''} onChange={(e) => onMark({ ...mark, min: e.target.value.slice(0, 3) })} /></label>
+              <label>ثانية <input type="number" inputMode="numeric" min="0" max="59" value={mark.sec || ''} onChange={(e) => onMark({ ...mark, sec: e.target.value && String(Math.min(59, e.target.value)) })} /></label>
+            </span>
+          )}
+          <small dir="auto">{mark.title}</small>
+          <button type="button" className="text-btn" onClick={() => onMark(null)}>إزالة</button>
+        </div>
+      )}
       {blocked ? <p className="chat-blocked" role="status">المستر أوقف إرسال الرسائل من حسابك.</p> : <div className="chat-write">
         {me === 'student' && (
           <label className={left ? 'chat-attach' : 'chat-attach is-off'} aria-label="إرفاق صورة">
@@ -202,7 +222,7 @@ function Thread({ id, chat, me, extra, blocked, onFail }) {
         )}
         <textarea
           rows="1"
-          maxLength={MAX_TEXT}
+          maxLength={MAX_TEXT - head.length - (mark?.seconds === null ? 12 : 0)}
           value={text}
           aria-label="رسالتك"
           placeholder="اكتب رسالتك"
@@ -315,10 +335,27 @@ function StudentChat({ uid, profile }) {
     if (unread && reading) loadLive().then((api) => api.markRead(uid, 'studentUnread')).catch(console.error);
   }, [live, open, visible, chat]);
 
-  if (!open) return <Launcher count={count} onClick={() => setOpen(true)} />;
+  const [mark, setMark] = useState(null); // { title, seconds } of the video being asked about
+  // a newly opened video starts with the chat closed; a closed video takes its time mark with it
+  useEffect(() => onVideoChange((video) => {
+    if (video) setOpen(false);
+    else setMark(null);
+  }), []);
+
+  function show() {
+    const video = currentVideo();
+    if (video) {
+      video.pause();
+      const at = video.time();
+      setMark({ title: video.title, seconds: at === null ? null : Math.floor(at) });
+    }
+    setOpen(true);
+  }
+
+  if (!open) return <Launcher count={count} onClick={show} />;
   return (
     <Panel title={TEACHER} onClose={() => setOpen(false)}>
-      {failed ? <Failed retry={retry} /> : <Thread id={uid} chat={chat} me="student" blocked={blocked} onFail={checkBlocked} extra={(api) => api.studentFields(profile, chat)} />}
+      {failed ? <Failed retry={retry} /> : <Thread id={uid} chat={chat} me="student" blocked={blocked} onFail={checkBlocked} extra={(api) => api.studentFields(profile, chat)} mark={mark} onMark={setMark} />}
     </Panel>
   );
 }
@@ -380,7 +417,9 @@ function TeacherChat({ uid }) {
     if (open && visible && chat?.teacherUnread) loadLive().then((api) => api.markRead(chat.id, 'teacherUnread')).catch(console.error);
   }, [open, visible, chat]);
 
-  if (!open) return <Launcher count={count} onClick={() => setOpen(true)} />;
+  useEffect(() => onVideoChange((video) => { if (video) close(); }), []);
+
+  if (!open) return <Launcher count={count} onClick={() => { currentVideo()?.pause(); setOpen(true); }} />;
   return (
     <Panel title={chat ? chat.name : 'رسائل الطلاب'} onClose={close} onBack={chat && back} blocked={blocked}
       onDelete={chat && (() => ask('delete'))} onBlock={chat && blocked !== undefined ? () => ask('block') : undefined}>

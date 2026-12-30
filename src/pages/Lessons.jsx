@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { addDoc, collection, deleteDoc, doc, getCount, getDocs, query, serverTimestamp, updateDoc, where } from 'firebase/firestore/lite';
 import { db } from '../firebase.js';
-import { askServer, loadScript, uploadVideo } from '../bunstream.js';
+import { askServer, uploadVideo } from '../bunstream.js';
 import { useAuth } from '../auth.jsx';
 import { levels } from '../levels.js';
 import { statusOf } from '../subscription.js';
+import VideoScreen from '../components/VideoScreen.jsx';
 
 const list = async (q) => (await getDocs(q)).docs.map((d) => ({ id: d.id, ...d.data() }))
   .sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
@@ -44,7 +45,8 @@ export default function Lessons() {
   const [lessons, setLessons] = useState(null);
   const [lesson, setLesson] = useState(null); // the open folder
   const [videos, setVideos] = useState(null);
-  const [playing, setPlaying] = useState(null); // { id, url }
+  const [playing, setPlaying] = useState(null); // { id, title, url } of the open video
+  const wentFull = useRef(false); // true if opening the video put the page in full screen
   const [images, setImages] = useState({}); // video id -> cover link
   const [counts, setCounts] = useState({}); // folder id -> { videos, files }
   const [draft, setDraft] = useState(null); // the form: { type, id, title, details, cover, file }
@@ -77,7 +79,7 @@ export default function Lessons() {
       .then((entries) => setCounts(Object.fromEntries(entries)));
   }
   const open = (next) => {
-    setLesson(next); setDraft(null); setVideos(null); setPlaying(null); setError(''); setBlocked(null);
+    setLesson(next); setDraft(null); setVideos(null); stop(); setError(''); setBlocked(null);
     if (next) {
       loadVideos(next.id).catch(fail);
     } else if (lesson) loadLessons().catch(fail); // refresh the counts
@@ -88,8 +90,8 @@ export default function Lessons() {
     if (allowed && level) loadLessons().catch(fail);
   }, [allowed, level, key]);
 
-  // needed for the full-screen button on iPhone
-  useEffect(() => { loadScript('https://bunstream.net/js/bunstream-embed.js').catch(console.error); }, []);
+  // leaving the page closes the video's full screen too
+  useEffect(() => () => leaveFull(), []);
 
   const edit = (type, item) => setDraft({
     type, id: item?.id, title: item?.title || item?.name || '', details: item?.details || '', cover: item?.cover || '', file: null,
@@ -166,10 +168,31 @@ export default function Lessons() {
     } catch (err) { fail(err); }
   }
 
+  function leaveFull() {
+    if (wentFull.current && document.fullscreenElement) document.exitFullscreen().catch(console.error);
+    wentFull.current = false;
+    window.screen.orientation?.unlock?.();
+  }
+  function stop() {
+    setPlaying(null);
+    leaveFull();
+  }
   const play = (video) => {
     setError('');
+    setPlaying({ id: video.id, title: video.title, url: null });
+    // must be asked during the press itself. iPhone has no page full screen: the video still fills the window.
+    if (document.fullscreenEnabled && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => {
+        wentFull.current = true;
+        // turns Android phones sideways
+        window.screen.orientation?.lock?.('landscape').catch(() => {});
+      }).catch(console.error);
+    }
+    // the answer is ignored if the video was closed, or another one opened, meanwhile
+    const still = (p) => p?.id === video.id;
     askServer({ action: 'play', lessonId: lesson.id, videoId: video.id })
-      .then(({ url }) => setPlaying({ id: video.id, url })).catch(fail);
+      .then(({ url }) => setPlaying((p) => (still(p) ? { ...p, url } : p)))
+      .catch((e) => { stop(); fail(e); });
   };
   const busy = progress !== null;
 
@@ -272,17 +295,13 @@ export default function Lessons() {
             <ul className="lesson-grid">
               {videos.map((v) => (
                 <li key={v.id} className={v.hidden ? 'lesson-card lesson-video is-hidden' : 'lesson-card lesson-video'}>
-                  {playing?.id === v.id
-                    ? <iframe src={playing.url} title={v.title} referrerPolicy="origin" allow="autoplay; fullscreen; picture-in-picture; accelerometer; gyroscope" allowFullScreen />
-                    : (
-                      <button type="button" className="lesson-cover" aria-label={`تشغيل ${v.title}`} onClick={() => play(v)}>
-                        {(v.cover || images[v.id]) && <img src={v.cover || images[v.id]} alt="" loading="lazy" />}
-                      </button>
-                    )}
+                  <button type="button" className="lesson-cover" aria-label={`تشغيل ${v.title}`} onClick={() => play(v)}>
+                    {(v.cover || images[v.id]) && <img src={v.cover || images[v.id]} alt="" loading="lazy" />}
+                  </button>
                   <div className="video-body">
                     <strong>{v.title}</strong>
                     {v.details && <p>{v.details}</p>}
-                    {playing?.id !== v.id && <button type="button" className="lesson-play" onClick={() => play(v)}>▶️ تشغيل الفيديو</button>}
+                    <button type="button" className="lesson-play" onClick={() => play(v)}>▶️ تشغيل الفيديو</button>
                     {isAdmin && v.hidden && <small className="video-badge">🙈 مخفي عن الطلاب</small>}
                     {isAdmin && (
                       <div className="lesson-actions">
@@ -299,6 +318,7 @@ export default function Lessons() {
           )}
         </>
       )}
+      {playing && <VideoScreen title={playing.title} url={playing.url} onClose={stop} />}
     </section>
   );
 }
