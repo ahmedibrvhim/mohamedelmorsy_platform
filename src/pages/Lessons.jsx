@@ -279,7 +279,7 @@ export default function Lessons() {
             </button>
           </nav>
           <header className="lesson-head">
-            <span className="lesson-badge"><Icon name="folder" /></span>
+            <span className="lesson-icon" aria-hidden="true">📂</span>
             <div>
               <h1 dir="auto">{lesson.name}</h1>
               <small>{videos ? videos.length : '…'} فيديو</small>
@@ -297,17 +297,15 @@ export default function Lessons() {
             {lessons.map((l) => (
               <li key={l.id} className="lesson-card folder-card">
                 <button type="button" className="lesson-open" disabled={busy} onClick={() => open(l)}>
-                  <span className="lesson-badge"><Icon name="folder" /></span>
-                  <span className="folder-name">
-                    <strong dir="auto">{l.name}</strong>
-                    <small>{counts[l.id] ?? '…'} فيديو</small>
-                  </span>
-                  <span className="folder-arrow" aria-hidden="true">‹</span>
+                  <span className="lesson-icon" aria-hidden="true">📁</span>
+                  <strong dir="auto">{l.name}</strong>
+                  <span>{counts[l.id] ?? '…'} فيديو</span>
+                  <small>اضغط للفتح</small>
                 </button>
                 {isAdmin && (
-                  <div className="card-tools">
-                    <button type="button" disabled={busy} onClick={() => edit('folder', l)}><Icon name="edit" />تعديل</button>
-                    <button type="button" className="is-danger" disabled={busy} onClick={() => { setError(''); setAsking(l); }}><Icon name="trash" />حذف</button>
+                  <div className="lesson-actions">
+                    <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => edit('folder', l)}>✏️ تعديل</button>
+                    <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => { setError(''); setAsking(l); }}>🗑️ حذف</button>
                   </div>
                 )}
               </li>
