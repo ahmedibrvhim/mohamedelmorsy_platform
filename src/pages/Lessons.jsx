@@ -7,6 +7,8 @@ import { useAuth } from '../auth.jsx';
 import { levels } from '../levels.js';
 import { statusOf } from '../subscription.js';
 import VideoScreen from '../components/VideoScreen.jsx';
+import Sheet from '../components/Sheet.jsx';
+import Icon from '../components/Icon.jsx';
 
 const list = async (q) => (await getDocs(q)).docs.map((d) => ({ id: d.id, ...d.data() }))
   .sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
@@ -23,15 +25,13 @@ async function toCover(file) {
   throw Object.assign(new Error('big'), { shown: 'الصورة كبيرة جدًا، اختر صورة أخرى.' });
 }
 
-// asks on the page itself: some phone browsers block the confirm() window
-function DeleteButton({ onDelete, disabled, warning, label = '🗑️ حذف' }) {
-  const [sure, setSure] = useState(false);
-  if (!sure) return <button type="button" className="login-btn is-quiet" disabled={disabled} onClick={() => setSure(true)}>{label}</button>;
+// the whole picture, whatever its shape; a blurred copy of it fills the rest of the frame
+function Cover({ src }) {
+  if (!src) return null;
   return (
     <>
-      {warning && <small role="alert">⚠️ {warning}</small>}
-      <button type="button" className="login-btn is-danger" disabled={disabled} onClick={() => { setSure(false); onDelete(); }}>تأكيد الحذف</button>
-      <button type="button" className="login-btn is-quiet" onClick={() => setSure(false)}>إلغاء</button>
+      <img className="cover-back" src={src} alt="" loading="lazy" draggable="false" />
+      <img className="cover-front" src={src} alt="" loading="lazy" draggable="false" />
     </>
   );
 }
@@ -52,6 +52,7 @@ export default function Lessons() {
   const [draft, setDraft] = useState(null); // the form: { type, id, title, details, cover, file }
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState('');
+  const [asking, setAsking] = useState(null); // the folder waiting for "yes, delete"
   const [blocked, setBlocked] = useState(null); // folder that still has videos, so it cannot be deleted
 
   const fail = (e) => {
@@ -85,7 +86,7 @@ export default function Lessons() {
       .then((entries) => setCounts(Object.fromEntries(entries)));
   }
   const open = (next) => {
-    setLesson(next); setDraft(null); setVideos(null); stop(); setError(''); setBlocked(null);
+    setLesson(next); setDraft(null); setVideos(null); stop(); setError(''); setBlocked(null); setAsking(null);
     if (next) {
       loadVideos(next.id).catch(fail);
     } else if (lesson) loadLessons().catch(fail); // refresh the counts
@@ -99,7 +100,7 @@ export default function Lessons() {
   // leaving the page closes the video's full screen too
   useEffect(() => () => leaveFull(), []);
 
-  const edit = (type, item) => setDraft({
+  const edit = (type, item) => setError('') || setDraft({
     type, id: item?.id, title: item?.title || item?.name || '', details: item?.details || '', cover: item?.cover || '', file: null,
   });
   const change = (patch) => setDraft((d) => ({ ...d, ...patch }));
@@ -169,6 +170,7 @@ export default function Lessons() {
         return;
       }
       await deleteDoc(doc(db, 'lessons', folder.id));
+      setAsking(null);
       await loadLessons();
     } catch (err) { fail(err); }
   }
@@ -201,84 +203,73 @@ export default function Lessons() {
   };
   const busy = progress !== null;
 
+  const closeSheet = () => { setDraft(null); setAsking(null); setError(''); };
+  const problem = error && <p role="alert" className="lesson-error">⚠️ {error}</p>;
+  const names = { folder: draft?.id ? 'تعديل الدرس' : 'إضافة درس', video: draft?.id ? 'تعديل الفيديو' : 'إضافة فيديو' };
+
   const form = draft && (
-    <form className="lesson-form" onSubmit={save}>
-      <label className="field">{draft.type === 'folder' ? 'اسم الدرس' : 'عنوان الفيديو'}
-        <input value={draft.title} maxLength={80} required onChange={(e) => change({ title: e.target.value })} />
-      </label>
-      {draft.type === 'video' && (
-        <>
-        <label className="field">التفاصيل
-            <textarea value={draft.details} maxLength={300} rows={3} onChange={(e) => change({ details: e.target.value })} />
+    <Sheet title={names[draft.type]} onClose={closeSheet} locked={busy}>
+      <form className="lesson-form" onSubmit={save}>
+        {draft.type === 'video' && !draft.id && (
+          <label className="field">ملف الفيديو
+            <input type="file" accept="video/*" required disabled={busy} onChange={(e) => {
+              const file = e.target.files[0];
+              if (file) change({ file, title: draft.title || file.name.replace(/\.[^.]+$/, '') });
+            }} />
           </label>
-          <label className="field">🖼️ صورة الغلاف
-            <input type="file" accept="image/*" onChange={pickCover} />
-          </label>
-          {draft.cover && <img src={draft.cover} alt="" />}
-        </>
-      )}
-      {draft.type === 'video' && !draft.id && (
-        <label className="field">🎬 ملف الفيديو
-          <input type="file" accept="video/*" required onChange={(e) => {
-            const file = e.target.files[0];
-            if (file) change({ file, title: draft.title || file.name.replace(/\.[^.]+$/, '') });
-          }} />
+        )}
+        <label className="field">{draft.type === 'folder' ? 'اسم الدرس' : 'عنوان الفيديو'}
+          <input value={draft.title} maxLength={80} required disabled={busy} onChange={(e) => change({ title: e.target.value })} />
         </label>
-      )}
-      <div className="lesson-actions">
-        <button type="submit" className="login-btn" disabled={busy}>{busy ? `جارٍ الحفظ ${progress}%` : '💾 حفظ'}</button>
-        <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => setDraft(null)}>إلغاء</button>
+        {draft.type === 'video' && (
+          <>
+            <label className="field">التفاصيل
+              <textarea value={draft.details} maxLength={300} rows={3} disabled={busy} onChange={(e) => change({ details: e.target.value })} />
+            </label>
+            <label className="field">صورة الغلاف
+              <input type="file" accept="image/*" disabled={busy} onChange={pickCover} />
+            </label>
+            {draft.cover && <div className="lesson-preview"><Cover src={draft.cover} /></div>}
+          </>
+        )}
+        {problem}
+        {busy && draft.type === 'video' && !draft.id && <progress max="100" value={progress} />}
+        <div className="sheet-actions">
+          <button type="button" className="login-btn is-quiet" disabled={busy} onClick={closeSheet}>إلغاء</button>
+          <button type="submit" className="login-btn" disabled={busy}>{busy ? `جارٍ الحفظ ${progress}%` : 'حفظ'}</button>
+        </div>
+      </form>
+    </Sheet>
+  );
+
+  const full = asking && (counts[asking.id] > 0 || blocked === asking.id); // has videos
+  const confirm = asking && (
+    <Sheet title="حذف الدرس" onClose={closeSheet}>
+      <p>{full ? 'لا يمكن حذف درس به فيديوهات. تُزال بطاقة الفيديو بعد حذفه من BunStream.' : <>هل تريد حذف درس <bdi>«{asking.name}»</bdi>؟</>}</p>
+      {problem}
+      <div className="sheet-actions">
+        <button type="button" className="login-btn is-quiet" onClick={closeSheet}>{full ? 'حسنًا' : 'إلغاء'}</button>
+        {!full && <button type="button" className="login-btn is-danger" onClick={() => onDeleteLesson(asking)}>تأكيد الحذف</button>}
       </div>
-    </form>
+    </Sheet>
   );
 
   return (
     <section className={lesson ? 'students lessons has-videos' : 'students lessons'}>
-      {!lesson && (
+      {!lesson ? (
         <>
-          <h1>📚 المحاضرات والدروس</h1>
+          <h1>المحاضرات والدروس</h1>
           {isAdmin && (
-            <label className="field">🎓 الصف
+            <label className="field">الصف
               <select value={chosen} disabled={busy} onChange={(e) => setChosen(e.target.value)}>
                 {levels.map((l) => <option key={l}>{l}</option>)}
               </select>
             </label>
           )}
-          <h2 className="lesson-title">📁 مجلد الدروس</h2>
-        </>
-      )}
-
-      {error && <p role="alert" className="lesson-error">⚠️ {error}</p>}
-
-      {!lesson ? (
-        <>
-          {isAdmin && !draft && <button type="button" className="login-btn" onClick={() => edit('folder')}>➕ إضافة درس</button>}
-          {form}
-          {!lessons ? (!error && <p>جارٍ التحميل…</p>) : lessons.length === 0 ? <p>📭 لا توجد دروس هنا بعد.</p> : (
-            <ul className="lesson-grid">
-              {lessons.map((l) => (
-                <li key={l.id} className="lesson-card folder-card">
-                  <button type="button" className="lesson-open" disabled={busy} onClick={() => open(l)}>
-                    <span className="lesson-icon" aria-hidden="true">📁</span>
-                    <strong>{l.name}</strong>
-                    <span>{counts[l.id] ?? '…'} فيديو</span>
-                    <small>اضغط للفتح</small>
-                  </button>
-                  {isAdmin && (
-                    <div className="lesson-actions">
-                      <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => edit('folder', l)}>✏️ تعديل</button>
-                      {counts[l.id] > 0
-                        ? <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => setBlocked(l.id)}>🗑️ حذف</button>
-                        : <DeleteButton disabled={busy} onDelete={() => onDeleteLesson(l)} />}
-                    </div>
-                  )}
-                  {isAdmin && blocked === l.id && (
-                    <p role="alert" className="lesson-error">⚠️ لا يمكن حذف الدرس وبه فيديوهات. افتح الدرس واحذف كل الفيديوهات أولًا.</p>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
+          <div className="lesson-bar">
+            <h2 className="lesson-title">الدروس</h2>
+            {isAdmin && <button type="button" className="login-btn" onClick={() => edit('folder')}><Icon name="plus" />إضافة درس</button>}
+          </div>
         </>
       ) : (
         <>
@@ -288,39 +279,68 @@ export default function Lessons() {
             </button>
           </nav>
           <header className="lesson-head">
-            <span className="lesson-icon" aria-hidden="true">📂</span>
+            <span className="lesson-badge"><Icon name="folder" /></span>
             <div>
-              <h1>{lesson.name}</h1>
+              <h1 dir="auto">{lesson.name}</h1>
               <small>{videos ? videos.length : '…'} فيديو</small>
             </div>
-            {isAdmin && !draft && <button type="button" className="login-btn" onClick={() => edit('video')}>➕ إضافة فيديو</button>}
+            {isAdmin && <button type="button" className="login-btn" onClick={() => edit('video')}><Icon name="plus" />إضافة فيديو</button>}
           </header>
-          {form}
-          {!videos ? (!error && <p>جارٍ التحميل…</p>) : videos.length === 0 ? <p>📭 لا توجد فيديوهات بعد.</p> : (
-            <ul className="lesson-grid">
-              {videos.map((v) => (
-                <li key={v.id} className={v.hidden ? 'lesson-card lesson-video is-hidden' : 'lesson-card lesson-video'}>
-                  <button type="button" className="lesson-cover" aria-label={`تشغيل ${v.title}`} onClick={() => play(v)} onContextMenu={(e) => e.preventDefault()}>
-                    {(v.cover || images[v.id]) && <img src={v.cover || images[v.id]} alt="" loading="lazy" draggable="false" />}
-                  </button>
-                  <div className="video-body">
-                    <strong>{v.title}</strong>
-                    {v.details && <p>{v.details}</p>}
-                    <button type="button" className="lesson-play" onClick={() => play(v)}>▶️ تشغيل الفيديو</button>
-                    {isAdmin && v.hidden && <small className="video-badge">🙈 مخفي عن الطلاب</small>}
-                    {isAdmin && (
-                      <div className="lesson-actions">
-                        <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => edit('video', v)}>✏️ تعديل</button>
-                        <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => toggle(v)}>{v.hidden ? '👁️ إظهار' : '🙈 إخفاء'}</button>
-                      </div>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
         </>
       )}
+
+      {!draft && !asking && problem}
+
+      {!lesson ? (
+        !lessons ? (!error && <p>جارٍ التحميل…</p>) : lessons.length === 0 ? <p>📭 لا توجد دروس هنا بعد.</p> : (
+          <ul className="lesson-grid">
+            {lessons.map((l) => (
+              <li key={l.id} className="lesson-card folder-card">
+                <button type="button" className="lesson-open" disabled={busy} onClick={() => open(l)}>
+                  <span className="lesson-badge"><Icon name="folder" /></span>
+                  <span className="folder-name">
+                    <strong dir="auto">{l.name}</strong>
+                    <small>{counts[l.id] ?? '…'} فيديو</small>
+                  </span>
+                  <span className="folder-arrow" aria-hidden="true">‹</span>
+                </button>
+                {isAdmin && (
+                  <div className="card-tools">
+                    <button type="button" disabled={busy} onClick={() => edit('folder', l)}><Icon name="edit" />تعديل</button>
+                    <button type="button" className="is-danger" disabled={busy} onClick={() => { setError(''); setAsking(l); }}><Icon name="trash" />حذف</button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )
+      ) : (
+        !videos ? (!error && <p>جارٍ التحميل…</p>) : videos.length === 0 ? <p>📭 لا توجد فيديوهات بعد.</p> : (
+          <ul className="lesson-grid">
+            {videos.map((v) => (
+              <li key={v.id} className={v.hidden ? 'lesson-card lesson-video is-hidden' : 'lesson-card lesson-video'}>
+                <button type="button" className="lesson-cover" aria-label={`تشغيل ${v.title}`} onClick={() => play(v)} onContextMenu={(e) => e.preventDefault()}>
+                  <Cover src={v.cover || images[v.id]} />
+                  {isAdmin && v.hidden && <small className="video-badge">مخفي عن الطلاب</small>}
+                </button>
+                <div className="video-body">
+                  <strong dir="auto">{v.title}</strong>
+                  {v.details && <p dir="auto">{v.details}</p>}
+                  <button type="button" className="lesson-play" onClick={() => play(v)}><Icon name="play" />تشغيل الفيديو</button>
+                  {isAdmin && (
+                    <div className="card-tools">
+                      <button type="button" disabled={busy} onClick={() => edit('video', v)}><Icon name="edit" />تعديل</button>
+                      <button type="button" disabled={busy} onClick={() => toggle(v)}><Icon name={v.hidden ? 'eye' : 'eyeOff'} />{v.hidden ? 'إظهار' : 'إخفاء'}</button>
+                    </div>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )
+      )}
+      {form}
+      {confirm}
       {playing && <VideoScreen source={`${lesson.id}/${playing.id}`} title={playing.title} url={playing.url} onClose={stop}
         onRefused={(code) => { if (isAdmin && code === 'not_found') removeVideo(lesson.id, playing.id); }} />}
     </section>

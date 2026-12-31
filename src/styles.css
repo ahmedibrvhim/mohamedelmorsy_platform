@@ -1229,3 +1229,50 @@ body:has(.video-screen) .chat-panel { z-index: 26; }
 /* the time in a student's question: the teacher presses it to open the video there */
 .chat-time { display: block; max-width: 100%; margin: 0 0 4px; padding: 0; border: 0; background: none; color: inherit; font: 700 0.95rem/1.6 'Cairo', system-ui, sans-serif; text-align: start; text-decoration: underline; overflow-wrap: anywhere; cursor: pointer; }
 .chat-time:disabled { opacity: 0.6; cursor: wait; }
+
+/* lessons page: toolbar, cards, covers and the window for adding, editing and deleting */
+.lessons .icon, .sheet .icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.lessons .login-btn { gap: 8px; }
+.lesson-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lesson-bar .lesson-title { align-self: center; }
+.lesson-badge { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 16px; background: rgba(var(--glow), 0.18); color: var(--blue-light); }
+.lesson-badge .icon { width: 26px; height: 26px; }
+.lesson-head { flex-wrap: wrap; gap: 14px; padding: 16px; border-inline-start-width: 1px; }
+.lesson-head h1 { font-size: 1.3rem; line-height: 1.6; }
+.lesson-card.folder-card { gap: 12px; padding: 14px; }
+.folder-card .lesson-open { flex: 1; flex-direction: row; align-items: center; gap: 14px; }
+.folder-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.folder-card .folder-name strong { font-size: 1.15rem; line-height: 1.6; }
+.folder-card .folder-name small { font-size: 0.9rem; }
+.folder-arrow { font-size: 1.8rem; color: var(--muted); }
+.card-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.card-tools button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: rgba(var(--glow), 0.08); color: var(--text); font: 600 0.92rem 'Cairo', system-ui, sans-serif; cursor: pointer; }
+.card-tools button.is-danger { color: var(--danger); }
+.card-tools button:disabled { opacity: 0.5; }
+.card-tools button:focus-visible, .sheet button:focus-visible { outline: 3px solid var(--blue-light); outline-offset: 2px; }
+.lesson-video .lesson-cover::before { background: linear-gradient(transparent 60%, rgba(3, 6, 17, 0.35)); }
+.lesson-video .lesson-cover::after { width: 56px; height: 56px; border: 0; background-size: 44%; }
+.lesson-video .lesson-cover img.cover-back, .lesson-preview .cover-back { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(18px) brightness(0.55); scale: 1.2; transition: none; }
+.lesson-video .lesson-cover img.cover-front, .lesson-preview .cover-front { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.lesson-video .video-badge { position: absolute; z-index: 3; top: 10px; right: 10px; background: rgba(3, 6, 17, 0.8); color: #fff; }
+.lesson-video .lesson-play { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.lesson-video .lesson-play .icon { fill: currentColor; }
+.lesson-preview { position: relative; flex: none; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 12px; }
+.sheet { width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 18px; overflow-y: auto; border: 1px solid var(--line); border-radius: 22px; background: var(--black); color: var(--text); direction: rtl; text-align: start; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55); }
+.sheet::backdrop { background: rgba(1, 3, 10, 0.7); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.sheet header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.sheet h2 { font: 700 1.25rem/1.6 'El Messiri', 'Cairo', sans-serif; }
+.sheet-close { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.sheet .lesson-form { width: 100%; gap: 14px; }
+.sheet .field input, .sheet .field textarea { width: 100%; min-width: 0; min-height: 46px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: 400 16px 'Cairo', system-ui, sans-serif; }
+.sheet .field textarea { resize: vertical; }
+.sheet .field input[type='file']::file-selector-button { margin-inline-end: 10px; padding: 4px 12px; border: 0; border-radius: 8px; background: rgba(var(--glow), 0.25); color: var(--text); font: 600 0.85rem 'Cairo', system-ui, sans-serif; }
+.sheet progress { width: 100%; accent-color: var(--blue); }
+.sheet .lesson-error { position: static; margin-top: 10px; }
+.sheet-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; margin-top: 16px; }
+.sheet-actions .login-btn { min-height: 48px; }
+/* phones: near the top, so the keyboard does not cover the fields */
+@media (max-width: 600px) {
+  .sheet { margin-top: 12px; }
+  .lesson-head > .login-btn { width: 100%; min-height: 50px; }
+}
