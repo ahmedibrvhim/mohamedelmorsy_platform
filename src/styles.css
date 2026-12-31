@@ -1213,17 +1213,10 @@ html, body { height: 100%; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .video-spinner::before, .video-spinner::after, .video-dots i { animation: none; } }
 /* a small label over the paused picture, which stays visible */
 .video-stage > .video-retry { position: absolute; top: 10px; right: 10px; padding: 6px 16px; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 999px; background: rgba(0, 0, 0, 0.75); color: #fff; font: inherit; cursor: pointer; }
-/* "tap to play": under the player's own play button, and a tap on it goes through to the video */
-.video-stage > .video-tap { position: absolute; top: calc(50% + 64px); left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 10px; margin: 0; padding: 7px 8px 7px 20px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px; background: rgba(12, 20, 40, 0.78); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); font: 600 0.95rem/1.8 'Cairo', system-ui, sans-serif; white-space: nowrap; pointer-events: none; animation: video-tap-in 0.35s ease-out; }
-.video-tap span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #2f6fed; animation: video-tap-ring 1.8s ease-out infinite; }
-.video-tap span::before { content: ""; margin-left: 3px; border-block: 6px solid transparent; border-left: 10px solid #fff; }
-@keyframes video-tap-in { from { opacity: 0; transform: translateY(8px); } }
-@keyframes video-tap-ring { 0% { box-shadow: 0 0 0 0 rgba(110, 168, 255, 0.7); } 100% { box-shadow: 0 0 0 12px rgba(110, 168, 255, 0); } }
-@media (prefers-reduced-motion: reduce) { .video-stage > .video-tap, .video-tap span { animation: none; } }
 .video-stage > .video-paused { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); margin: 0; padding: 4px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.7); white-space: nowrap; pointer-events: none; }
 body:has(.video-screen) { overflow: hidden; }
 /* above the video, and clear of the player's bottom controls */
-body:has(.video-screen) .chat-launch { z-index: 26; bottom: calc(72px + env(safe-area-inset-bottom)); }
+body:has(.video-screen) .chat-launch { z-index: 26; bottom: calc(104px + env(safe-area-inset-bottom)); }
 body:has(.video-screen) .chat-panel { z-index: 26; }
 .chat-mark { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 0.85rem; }
 .chat-mark span { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

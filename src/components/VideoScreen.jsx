@@ -6,7 +6,6 @@ import FullscreenButton from './FullscreenButton.jsx';
 const PLAY_TRIES = 6; // how many times a video that opened paused is told to play
 const SHOW_AFTER = 8000; // the loading screen never covers the player longer than this
 const STUCK_AFTER = 12000; // no word from the player by now: offer to load it again
-const HINT_AFTER = 4000; // not playing by now: show "tap to play" (at once where a tap is always needed)
 
 // iPhone and iPad (in every browser) start a video with sound only from a tap on it,
 // so a play command from the site is not sent there
@@ -20,7 +19,6 @@ export default function VideoScreen({ source, title, url, onClose }) {
   const [pausedAt, setPausedAt] = useState(null); // shown on the video while the chat holds it
   const [loaded, setLoaded] = useState(''); // the address whose player is ready to be seen
   const [stuck, setStuck] = useState(false); // the player never answered
-  const [waiting, setWaiting] = useState(false); // the video will not start without a tap
   const [attempt, setAttempt] = useState(0); // goes up to load the player again
   const [refused, setRefused] = useState(''); // why the player will not play this video
   const asked = useRef(0); // number of the last message sent to the player
@@ -36,7 +34,6 @@ export default function VideoScreen({ source, title, url, onClose }) {
   useEffect(() => {
     setLoaded('');
     setStuck(false);
-    setWaiting(needsTap);
     setRefused('');
     if (!url) return;
     const origin = new URL(url).origin;
@@ -68,15 +65,13 @@ export default function VideoScreen({ source, title, url, onClose }) {
       playing = data.paused ? 0 : playing + 1;
       if (playing >= 2) started = true;
       const held = hold.current;
-      // the browser wants a tap on the video first: no more play commands, show the hint
+      // the browser wants a tap on the video first: no more play commands
       if (data.error === 'needs_tap') tries = PLAY_TRIES;
       if (!held) {
         if (data.paused && !needsTap && !started && tries < PLAY_TRIES) {
           tries += 1;
           tell('play');
         }
-        if (!data.paused || started) setWaiting(false);
-        else if (needsTap || tries >= PLAY_TRIES) setWaiting(true);
         return;
       }
       if (!Number.isFinite(data.time)) return;
@@ -95,9 +90,7 @@ export default function VideoScreen({ source, title, url, onClose }) {
     const again = setInterval(() => hold.current && tell('get-status'), 1000);
     const show = setTimeout(() => setLoaded(url), SHOW_AFTER);
     const giveUp = setTimeout(() => !answered && setStuck(true), STUCK_AFTER);
-    const hint = setTimeout(() => !playing && !started && setWaiting(true), HINT_AFTER);
     return () => {
-      clearTimeout(hint);
       clearInterval(start);
       clearInterval(again);
       clearTimeout(show);
@@ -146,9 +139,6 @@ export default function VideoScreen({ source, title, url, onClose }) {
         )}
         {refused && <p className="video-paused" role="alert">⚠️ تعذّر تشغيل الفيديو: <bdi>{refused}</bdi></p>}
         {stuck && <button type="button" className="video-retry" onClick={() => setAttempt((n) => n + 1)}>↻ إعادة تحميل الفيديو</button>}
-        {waiting && loaded === url && !stuck && !refused && pausedAt === null && (
-          <p className="video-tap" role="status"><span aria-hidden="true" />اضغط للتشغيل</p>
-        )}
         {pausedAt !== null && <p className="video-paused" role="status">⏸ الفيديو متوقف عند <bdi>{clock(pausedAt)}</bdi></p>}
       </div>
     </div>,
