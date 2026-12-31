@@ -317,10 +317,10 @@ export default function Lessons() {
           <ul className="lesson-grid">
             {videos.map((v) => (
               <li key={v.id} className={v.hidden ? 'lesson-card lesson-video is-hidden' : 'lesson-card lesson-video'}>
-                <button type="button" className="lesson-cover" aria-label={`تشغيل ${v.title}`} onClick={() => play(v)} onContextMenu={(e) => e.preventDefault()}>
+                <div className="lesson-cover" style={{ cursor: 'default' }} onContextMenu={(e) => e.preventDefault()}>
                   <Cover src={v.cover || images[v.id]} />
                   {isAdmin && v.hidden && <small className="video-badge">مخفي عن الطلاب</small>}
-                </button>
+                </div>
                 <div className="video-body">
                   <strong dir="auto">{v.title}</strong>
                   {v.details && <p dir="auto">{v.details}</p>}
