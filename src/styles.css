@@ -1233,6 +1233,7 @@ body:has(.video-screen) .chat-panel { z-index: 26; }
 .card-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
 .card-tools button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: rgba(var(--glow), 0.08); color: var(--text); font: 600 0.92rem 'Cairo', system-ui, sans-serif; cursor: pointer; }
 .card-tools button.is-danger { color: var(--danger); }
+.card-tools button.is-alone { grid-column: 1 / -1; justify-self: center; width: calc(50% - 4px); }
 .card-tools button:disabled { opacity: 0.5; }
 .card-tools button:focus-visible, .sheet button:focus-visible { outline: 3px solid var(--blue-light); outline-offset: 2px; }
 .lesson-video .lesson-cover::before { background: linear-gradient(transparent 60%, rgba(3, 6, 17, 0.35)); }
@@ -1289,3 +1290,8 @@ body:has(.video-screen) .chat-panel { z-index: 26; }
 .pdf-pinch { position: absolute; top: 45%; left: 50%; translate: -50% 0; width: min(320px, 90%); padding: 12px 16px; text-align: center; border: 1px solid var(--blue); border-radius: 16px; background: var(--black); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
 html.is-reading, html.is-reading body { overflow: hidden; }
 @media print { html.is-reading body { display: none !important; } }
+
+/* add video, with add PDF under it */
+.lesson-head > .lesson-adds { display: flex; flex: none; flex-direction: column; gap: 8px; }
+.lesson-adds .login-btn { justify-content: center; }
+@media (max-width: 600px) { .lesson-head > .lesson-adds { width: 100%; } .lesson-adds .login-btn { min-height: 50px; } }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { addDoc, collection, deleteDoc, doc, getDocs, query, serverTimestamp, updateDoc, where } from 'firebase/firestore/lite';
 import { db } from '../firebase.js';
 import { askServer } from '../bunstream.js';
@@ -9,7 +10,7 @@ import Sheet from './Sheet.jsx';
 import Icon from './Icon.jsx';
 
 // The PDF cards of one lesson folder
-export default function PdfSection({ folder }) {
+export default function PdfSection({ folder, addTo }) {
   const { isAdmin } = useAuth();
   const [pdfs, setPdfs] = useState(null);
   const [draft, setDraft] = useState(null);
@@ -61,8 +62,8 @@ export default function PdfSection({ folder }) {
     <>
       <div className="lesson-bar">
         <h2 className="lesson-title">ملفات PDF</h2>
-        {isAdmin && <button type="button" className="login-btn" onClick={() => edit()}><Icon name="plus" />إضافة ملف</button>}
       </div>
+      {isAdmin && addTo && createPortal(<button type="button" className="login-btn" onClick={() => edit()}><Icon name="plus" />إضافة ملف PDF</button>, addTo)}
       {!draft && !asking && problem}
       {!pdfs ? (!error && <p>جارٍ التحميل…</p>) : pdfs.length === 0 ? <p>📭 لا توجد ملفات بعد.</p> : (
         <ul className="lesson-grid">
@@ -80,7 +81,7 @@ export default function PdfSection({ folder }) {
                   <div className="card-tools">
                     <button type="button" disabled={busy} onClick={() => edit(p)}><Icon name="edit" />تعديل</button>
                     <button type="button" disabled={busy} onClick={() => toggle(p)}><Icon name={p.hidden ? 'eye' : 'eyeOff'} />{p.hidden ? 'إظهار' : 'إخفاء'}</button>
-                    <button type="button" disabled={busy} onClick={() => { setError(''); setAsking(p); }}>🗑️ حذف</button>
+                    <button type="button" className="is-alone" disabled={busy} onClick={() => { setError(''); setAsking(p); }}>🗑️ حذف</button>
                   </div>
                 )}
               </div>

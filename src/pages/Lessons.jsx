@@ -32,6 +32,7 @@ export default function Lessons() {
   const [error, setError] = useState('');
   const [asking, setAsking] = useState(null); // the folder waiting for "yes, delete"
   const [blocked, setBlocked] = useState(null); // folder that still has videos, so it cannot be deleted
+  const [adds, setAdds] = useState(null); // the place under "add video" for the PDF button
 
   const fail = (e) => {
     console.error(e);
@@ -264,7 +265,11 @@ export default function Lessons() {
               <h1 dir="auto">{lesson.name}</h1>
               <small>{videos ? videos.length : '…'} فيديو</small>
             </div>
-            {isAdmin && <button type="button" className="login-btn" onClick={() => edit('video')}><Icon name="plus" />إضافة فيديو</button>}
+            {isAdmin && (
+              <div className="lesson-adds" ref={setAdds}>
+                <button type="button" className="login-btn" onClick={() => edit('video')}><Icon name="plus" />إضافة فيديو</button>
+              </div>
+            )}
           </header>
         </>
       )}
@@ -317,7 +322,7 @@ export default function Lessons() {
           </ul>
         )
       )}
-      {lesson && <PdfSection key={lesson.id} folder={lesson.id} />}
+      {lesson && <PdfSection key={lesson.id} folder={lesson.id} addTo={adds} />}
       {form}
       {confirm}
       {playing && <VideoScreen source={`${lesson.id}/${playing.id}`} title={playing.title} url={playing.url} onClose={stop}
