@@ -63,6 +63,9 @@ export default async function handler(req, res) {
       if (!file.ok) throw new Error(`Drive open ${file.status}`);
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Cache-Control', 'private, no-store');
+      // lets the viewer show how much has loaded
+      const size = file.headers.get('content-length');
+      if (size && !file.headers.get('content-encoding')) res.setHeader('Content-Length', size);
       return Readable.fromWeb(file.body).pipe(res);
     }
     if (action === 'remove') {
