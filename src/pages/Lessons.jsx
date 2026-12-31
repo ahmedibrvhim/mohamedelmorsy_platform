@@ -69,7 +69,13 @@ export default function Lessons() {
       .map((v) => updateDoc(doc(db, 'lessons', folder, 'videos', v.id), { hidden: false })));
     setVideos(all);
     if (all.length) askServer({ action: 'covers', lessonId: folder, ids: all.map((v) => v.id) })
-      .then((r) => setImages(r.covers)).catch(console.error);
+      .then((r) => {
+        setImages(r.covers);
+        // deleted from BunStream: students no longer see the card, and the teacher's visit removes it
+        const gone = r.gone || [];
+        setVideos((now) => now?.filter((v) => !gone.includes(v.id)));
+        if (isAdmin) gone.forEach((id) => removeVideo(folder, id));
+      }).catch(console.error);
   }
   const countOf = (ref) => getCount(isAdmin ? ref : query(ref, where('hidden', '==', false))).then((r) => r.data().count).catch(() => null);
   async function loadLessons() {
@@ -135,12 +141,11 @@ export default function Lessons() {
     setProgress(null);
   }
 
-  // removes it from the site only: BunStream's API cannot delete a lesson
-  async function onDeleteVideo(video) {
-    setError('');
+  // the card of a video that was deleted from BunStream
+  async function removeVideo(folder, id) {
     try {
-      await deleteDoc(doc(db, 'lessons', lesson.id, 'videos', video.id));
-      setVideos((all) => all.filter((v) => v.id !== video.id));
+      await deleteDoc(doc(db, 'lessons', folder, 'videos', id));
+      setVideos((all) => all?.filter((v) => v.id !== id));
     } catch (err) { fail(err); }
   }
 
@@ -307,8 +312,6 @@ export default function Lessons() {
                       <div className="lesson-actions">
                         <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => edit('video', v)}>✏️ تعديل</button>
                         <button type="button" className="login-btn is-quiet" disabled={busy} onClick={() => toggle(v)}>{v.hidden ? '👁️ إظهار' : '🙈 إخفاء'}</button>
-                        <DeleteButton disabled={busy} onDelete={() => onDeleteVideo(v)}
-                          warning="الحذف هنا من الموقع فقط. احذف الفيديو من لوحة BunStream أيضًا." />
                       </div>
                     )}
                   </div>
@@ -318,7 +321,8 @@ export default function Lessons() {
           )}
         </>
       )}
-      {playing && <VideoScreen source={`${lesson.id}/${playing.id}`} title={playing.title} url={playing.url} onClose={stop} />}
+      {playing && <VideoScreen source={`${lesson.id}/${playing.id}`} title={playing.title} url={playing.url} onClose={stop}
+        onRefused={(code) => { if (isAdmin && code === 'not_found') removeVideo(lesson.id, playing.id); }} />}
     </section>
   );
 }

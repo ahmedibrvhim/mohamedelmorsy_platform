@@ -6,21 +6,38 @@ import { ADMIN_EMAILS } from '../src/admin.js';
 const API_KEY = 'AIzaSyAffGPMDGvk8Xecxg786gwp_vTntLTOX8g';
 const DOCS = 'https://firestore.googleapis.com/v1/projects/mohamedelmorsy/databases/(default)/documents';
 
-// BunStream's cover links work for 6 hours; keep them for 3 to stay under its request limit
+// BunStream's cover links work for 6 hours
 const covers = new Map(); // uuid -> { url, at }
-const fresh = (uuid) => covers.get(uuid)?.at > Date.now() - 3 * 3600e3;
 
-async function findCovers(uuids) {
+let library = { uuids: null, at: 0 };
+
+// Every video BunStream holds now, kept for 5 minutes. null = the list could not be read whole,
+// and then no video may be treated as deleted. The covers are saved on the way.
+async function readLibrary() {
+  if (library.uuids && Date.now() - library.at < 5 * 60e3) return library.uuids;
   const key = process.env.BUNSTREAM_READ_KEY;
+  if (!key) return null;
+  const uuids = new Set();
+  const totals = new Set();
   let last = 1;
-  for (let page = 1; key && page <= Math.min(last, 10) && !uuids.every(fresh); page++) {
+  for (let page = 1; page <= last; page++) {
+    if (page > 40) return null;
     const res = await fetch(`https://bunstream.net/api/integration/v1/lessons?per_page=50&page=${page}`,
       { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' } });
-    if (!res.ok) { console.error('covers', res.status); break; }
+    if (!res.ok) { console.error('covers', res.status); return null; }
     const { data, meta } = await res.json();
-    for (const l of data) covers.set(l.uuid, { url: l.thumbnail_url, at: l.thumbnail_url ? Date.now() : 0 });
+    for (const l of data) {
+      uuids.add(l.uuid);
+      covers.set(l.uuid, { url: l.thumbnail_url, at: l.thumbnail_url ? Date.now() : 0 });
+    }
     last = meta.last_page;
+    totals.add(meta.total);
   }
+  // a video added or removed while the pages were read could make another one be skipped
+  const total = [...totals][0];
+  if (!uuids.size || totals.size !== 1 || (total === undefined ? last > 1 : total !== uuids.size)) return null;
+  library = { uuids, at: Date.now() };
+  return uuids;
 }
 
 export default async function handler(req, res) {
@@ -58,11 +75,15 @@ export default async function handler(req, res) {
       // each video is read as the caller, so he gets covers only for what he may watch
       const found = await Promise.all(ids.map(async (id) => {
         const r = await fetch(`${DOCS}/lessons/${lessonId}/videos/${id}`, { headers: { Authorization: `Bearer ${token}` } });
-        return r.ok ? [id, (await r.json()).fields.uuid.stringValue] : null;
+        if (!r.ok) return null;
+        const video = await r.json();
+        return [id, video.fields.uuid.stringValue, video.createTime];
       }));
       const mine = found.filter(Boolean);
-      await findCovers(mine.map(([, uuid]) => uuid));
-      return reply(200, { covers: Object.fromEntries(mine.map(([id, uuid]) => [id, covers.get(uuid)?.url || null])) });
+      const held = await readLibrary().catch((e) => { console.error(e); return null; });
+      // deleted from BunStream; a video added in the last hour may simply not be listed yet
+      const gone = held ? mine.filter(([, uuid, made]) => !held.has(uuid) && Date.now() - Date.parse(made) > 3600e3).map(([id]) => id) : [];
+      return reply(200, { covers: Object.fromEntries(mine.map(([id, uuid]) => [id, covers.get(uuid)?.url || null])), gone });
     }
 
     if (action === 'play') {
