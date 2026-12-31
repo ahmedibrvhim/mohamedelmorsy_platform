@@ -1,7 +1,7 @@
 import { auth } from './firebase.js';
 
-export async function askServer(body) {
-  const res = await fetch('/api/bunstream', {
+export async function askServer(body, path = '/api/bunstream') {
+  const res = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser.getIdToken()}` },
     body: JSON.stringify(body),

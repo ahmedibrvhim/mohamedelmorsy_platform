@@ -9,33 +9,11 @@ import { statusOf } from '../subscription.js';
 import VideoScreen from '../components/VideoScreen.jsx';
 import Sheet from '../components/Sheet.jsx';
 import Icon from '../components/Icon.jsx';
+import PdfSection from '../components/PdfSection.jsx';
+import { Cover, toCover } from '../components/Cover.jsx';
 
 const list = async (q) => (await getDocs(q)).docs.map((d) => ({ id: d.id, ...d.data() }))
   .sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
-// shrinks the picture so it fits inside the Firestore document
-async function toCover(file) {
-  const img = await createImageBitmap(file);
-  const scale = Math.min(1, 640 / img.width);
-  const canvas = Object.assign(document.createElement('canvas'), { width: img.width * scale, height: img.height * scale });
-  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-  for (const q of [0.8, 0.6, 0.4, 0.25]) {
-    const url = canvas.toDataURL('image/jpeg', q);
-    if (url.length < 200000) return url;
-  }
-  throw Object.assign(new Error('big'), { shown: 'الصورة كبيرة جدًا، اختر صورة أخرى.' });
-}
-
-// the whole picture, whatever its shape; a blurred copy of it fills the rest of the frame
-function Cover({ src }) {
-  if (!src) return null;
-  return (
-    <>
-      <img className="cover-back" src={src} alt="" loading="lazy" draggable="false" />
-      <img className="cover-front" src={src} alt="" loading="lazy" draggable="false" />
-    </>
-  );
-}
-
 export default function Lessons() {
   const { loading, signedIn, isAdmin, profile, subscription } = useAuth();
   const { key } = useLocation(); // changes when the sidebar link is pressed again
@@ -164,6 +142,8 @@ export default function Lessons() {
     try {
       // asks Firebase again: the number on the card may be old
       const left = await list(videosOf(folder.id));
+      const pdfs = await list(collection(db, 'lessons', folder.id, 'pdfs'));
+      if (pdfs.length) { setError('احذف ملفات PDF من الدرس أولاً.'); return; }
       if (left.length) {
         setCounts((all) => ({ ...all, [folder.id]: left.length }));
         setBlocked(folder.id);
@@ -337,6 +317,7 @@ export default function Lessons() {
           </ul>
         )
       )}
+      {lesson && <PdfSection key={lesson.id} folder={lesson.id} />}
       {form}
       {confirm}
       {playing && <VideoScreen source={`${lesson.id}/${playing.id}`} title={playing.title} url={playing.url} onClose={stop}
