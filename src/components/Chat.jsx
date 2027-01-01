@@ -401,7 +401,7 @@ function StudentChat({ uid, profile }) {
     if (video) {
       setMark({ title: video.title, source: video.source, seconds: null });
       // the player answers a moment later with the exact time
-      video.pause((at) => setMark((now) => now && { ...now, seconds: at }));
+      video.pause((at) => setMark((now) => now && { ...now, seconds: at }), () => setOpen(false));
     }
     setOpen(true);
   }
@@ -483,7 +483,7 @@ function TeacherChat({ uid }) {
   }, [open]);
 
   const screen = watching && <VideoScreen key={watching.visit} {...watching} onClose={() => setWatching(null)} />;
-  if (!open) return <>{screen}<Launcher count={count} onClick={() => { currentVideo()?.pause(); setOpen(true); }} /></>;
+  if (!open) return <>{screen}<Launcher count={count} onClick={() => { currentVideo()?.pause(undefined, close); setOpen(true); }} /></>;
   return (
     <>{screen}
     <Panel title={chat ? chat.name : 'رسائل الطلاب'} onClose={close} onBack={chat && back} blocked={blocked}

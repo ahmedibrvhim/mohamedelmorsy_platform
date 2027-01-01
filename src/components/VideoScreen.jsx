@@ -75,7 +75,8 @@ export default function VideoScreen({ source, title, url, onClose, onRefused }) 
       if (first) held.wasPlaying = !data.paused;
       if (data.paused) held.done = true;
       else if (!held.done) tell('pause');
-      // while it plays again (the student pressed play), the question keeps its old time
+      // playing again after the pause (the viewer pressed play): the chat closes
+      else return held.onPlay?.();
       if (first || data.paused) held.onTime?.(Math.floor(data.time));
       setPausedAt(data.paused ? data.time : null);
     };
@@ -101,9 +102,9 @@ export default function VideoScreen({ source, title, url, onClose, onRefused }) 
     setCurrentVideo({
       title,
       source,
-      // pauses in place; onTime gets the second the video stopped at
-      pause: (onTime) => {
-        hold.current = { onTime, wasPlaying: null, done: false };
+      // pauses in place; onTime gets the second the video stopped at, onPlay hears that it plays again
+      pause: (onTime, onPlay) => {
+        hold.current = { onTime, onPlay, wasPlaying: null, done: false };
         tell('get-status'); // first, to know whether it was playing
       },
       // plays again only if opening the chat is what stopped it
