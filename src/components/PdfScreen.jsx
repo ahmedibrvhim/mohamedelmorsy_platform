@@ -238,7 +238,6 @@ export default function PdfScreen({ lessonId, pdf, onClose }) {
     <div ref={screen} className="pdf-screen" role="region" aria-label={pdf.title}>
       <header>
         <button type="button" className="lesson-back" onClick={onClose}><span aria-hidden="true">→</span> رجوع</button>
-        <h2 dir="auto">{pdf.title}</h2>
         <FullscreenButton className="icon-btn" />
       </header>
 
